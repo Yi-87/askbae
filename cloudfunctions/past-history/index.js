@@ -47,13 +47,13 @@ exports.main = async (event) => {
   // 一次性查出所有相关答案，避免 N+1 查询
   const dqIds = dqs.data.map(d => d._id);
   const allAnswersRes = await db.collection('answers')
-    .where({ question_id: _.in(dqIds) })
+    .where({ dq_id: _.in(dqIds) })
     .get();
 
   const answersByQid = {};
   allAnswersRes.data.forEach(a => {
-    if (!answersByQid[a.question_id]) answersByQid[a.question_id] = [];
-    answersByQid[a.question_id].push(a);
+    if (!answersByQid[a.dq_id]) answersByQid[a.dq_id] = [];
+    answersByQid[a.dq_id].push(a);
   });
 
   const items = dqs.data.map(dq => {

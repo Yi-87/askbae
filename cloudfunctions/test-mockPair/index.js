@@ -6,7 +6,7 @@ const MOCK_PARTNER_OPENID = 'mock_partner_test';
 // 开发者 openid 白名单 —— 将你自己的 openid 填入此处
 // 获取方式：在开发者工具控制台 console.log(wx.cloud.getWXContext()) 或在云函数里打印 OPENID
 const DEVELOPER_OPENIDS = [
-  // '你的openid'
+  'olLN43SpIRNmnzwS9TXdO_9A2mt8'
 ];
 
 exports.main = async () => {

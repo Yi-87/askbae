@@ -140,9 +140,27 @@ Page({
   },
   onL3Toggle() {
     const newValue = !this.data.l3Enabled;
-    api.updateSettings({ l3_enabled: newValue }).then(() => {
-      this.setData({ l3Enabled: newValue });
-      wx.showToast({ title: newValue ? '已开启L3敏感问题' : '已关闭L3敏感问题', icon: 'success' });
+    if (newValue) {
+      // 开启时需二次确认
+      wx.showModal({
+        title: '开启 L3 敏感问题',
+        content: '开启后，每天的问题可能涉及更深层、敏感的话题（如亲密关系、金钱观等）。双方都需要确认"准备好了"才能看到题目。确定开启吗？',
+        confirmText: '开启',
+        confirmColor: '#c95f4a',
+        success: (res) => {
+          if (res.confirm) {
+            this.doUpdateL3(true);
+          }
+        }
+      });
+    } else {
+      this.doUpdateL3(false);
+    }
+  },
+  doUpdateL3(value) {
+    api.updateSettings({ l3_enabled: value }).then(() => {
+      this.setData({ l3Enabled: value });
+      wx.showToast({ title: value ? '已开启L3敏感问题' : '已关闭L3敏感问题', icon: 'success' });
     }).catch(e => {
       wx.showToast({ title: e.message, icon: 'none' });
     });

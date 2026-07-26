@@ -11,10 +11,9 @@ const DIMENSION_MAP = {
 };
 
 Page({
-  data: { content: '', submitting: false, status: 'loading', question: null, dimensionLabel: '' },
-  questionId: '',
+  data: { content: '', submitting: false, status: 'loading', question: null, dimensionLabel: '', recordId: '' },
   onLoad(options) {
-    this.questionId = options.questionId;
+    this.setData({ recordId: options.recordId || '' });
     this.loadQuestion();
   },
   async loadQuestion() {
@@ -39,11 +38,14 @@ Page({
     }
     this.setData({ submitting: true });
     try {
-      const result = await api.submitAnswer(this.questionId, content);
+      const result = await api.submitAnswer(this.data.recordId, content);
       wx.showToast({ title: '提交成功', icon: 'success' });
-      setTimeout(() => {
+      const pages = getCurrentPages();
+      if (pages.length > 1) {
         wx.navigateBack();
-      }, 1500);
+      } else {
+        wx.switchTab({ url: '/pages/index/index' });
+      }
     } catch (e) {
       wx.showToast({ title: e.message, icon: 'none' });
       this.setData({ submitting: false });

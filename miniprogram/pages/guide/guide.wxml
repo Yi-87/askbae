@@ -1,0 +1,95 @@
+<view class="page">
+  <!-- 步骤指示器 -->
+  <view class="steps">
+    <view class="step-dot {{step >= 1 ? 'active' : ''}}"></view>
+    <view class="step-line {{step >= 2 ? 'active' : ''}}"></view>
+    <view class="step-dot {{step >= 2 ? 'active' : ''}}"></view>
+    <view class="step-line {{step >= 3 ? 'active' : ''}}"></view>
+    <view class="step-dot {{step >= 3 ? 'active' : ''}}"></view>
+    <view class="step-line {{step >= 4 ? 'active' : ''}}"></view>
+    <view class="step-dot {{step >= 4 ? 'active' : ''}}"></view>
+  </view>
+
+  <!-- 步骤 1：欢迎 -->
+  <view wx:if="{{step === 1}}" class="card">
+    <text class="card-emoji">💕</text>
+    <text class="card-title">欢迎来到恋爱100问</text>
+    <text class="card-desc">每天一个问题，帮你和 TA 重新认识彼此。</text>
+    <text class="card-desc">从日常琐事到深层价值观，100 个问题循序渐进，让你们的对话更有温度。</text>
+    <button class="card-btn" bindtap="onNext">开始</button>
+    <button class="skip-btn" bindtap="onSkip">跳过，直接进入</button>
+  </view>
+
+  <!-- 步骤 2：选择关系阶段 -->
+  <view wx:if="{{step === 2}}" class="card">
+    <text class="card-emoji">📖</text>
+    <text class="card-title">你们的关系在哪个阶段？</text>
+    <text class="card-desc">不同阶段的问题侧重点不同，选错了也没关系，随时可以在"我的"页面修改。</text>
+    <view class="stage-options">
+      <view class="stage-option {{stage === 'love' ? 'selected' : ''}}" bindtap="onStageSelect" data-stage="love">
+        <text class="stage-name">恋爱版</text>
+        <text class="stage-desc">适合恋爱中情侣，了解彼此的性格与习惯</text>
+      </view>
+      <view class="stage-option {{stage === 'pre_marriage' ? 'selected' : ''}}" bindtap="onStageSelect" data-stage="pre_marriage">
+        <text class="stage-name">婚前版</text>
+        <text class="stage-desc">适合备婚情侣，聚焦婚礼规划、财务分工、家庭融合</text>
+      </view>
+      <view class="stage-option {{stage === 'marriage' ? 'selected' : ''}}" bindtap="onStageSelect" data-stage="marriage">
+        <text class="stage-name">维护版</text>
+        <text class="stage-desc">适合已婚伴侣，关注沟通模式、共同成长和长期幸福</text>
+      </view>
+    </view>
+    <button class="card-btn" bindtap="onNext">下一步</button>
+    <button class="skip-btn" bindtap="onSkip">跳过，直接进入</button>
+  </view>
+
+  <!-- 步骤 3：L3 敏感问题 -->
+  <view wx:if="{{step === 3}}" class="card">
+    <text class="card-emoji">🔒</text>
+    <text class="card-title">是否开启 L3 敏感问题？</text>
+    <text class="card-desc">L3 问题涉及更深层、敏感的话题（如亲密关系、金钱观等）。</text>
+    <text class="card-desc">开启后遇到 L3 题时，双方都需要确认"准备好了"才能看到题目内容。</text>
+    <text class="card-desc">建议先关闭，等彼此都准备好了再开启。随时可在"我的"页面修改。</text>
+    <view class="l3-options">
+      <view class="l3-option {{!l3Enabled ? 'selected' : ''}}" bindtap="onL3Select" data-value="false">
+        <text class="l3-name">暂不开启</text>
+        <text class="l3-desc">推荐新手选择</text>
+      </view>
+      <view class="l3-option {{l3Enabled ? 'selected' : ''}}" bindtap="onL3Select" data-value="true">
+        <text class="l3-name">开启</text>
+        <text class="l3-desc">体验完整内容</text>
+      </view>
+    </view>
+    <button class="card-btn" bindtap="onNext">下一步</button>
+    <button class="skip-btn" bindtap="onSkip">跳过，直接进入</button>
+  </view>
+
+  <!-- 步骤 4：规则说明 -->
+  <view wx:if="{{step === 4}}" class="card">
+    <text class="card-emoji">✨</text>
+    <text class="card-title">使用规则</text>
+    <view class="rules">
+      <view class="rule-item">
+        <text class="rule-num">1</text>
+        <text class="rule-text">每天系统自动推送一个问题，双方都可以看到</text>
+      </view>
+      <view class="rule-item">
+        <text class="rule-num">2</text>
+        <text class="rule-text">各自独立回答，双方都提交后答案才会互相揭晓</text>
+      </view>
+      <view class="rule-item">
+        <text class="rule-num">3</text>
+        <text class="rule-text">不喜欢今天的题？每天可以换一次</text>
+      </view>
+      <view class="rule-item">
+        <text class="rule-num">4</text>
+        <text class="rule-text">所有历史回答都可以在"历史"页面回看</text>
+      </view>
+      <view class="rule-item">
+        <text class="rule-num">5</text>
+        <text class="rule-text">遇到 L3 敏感题时，需双方都确认"准备好了"才能看到题目</text>
+      </view>
+    </view>
+    <button class="card-btn" bindtap="onComplete">完成，开始使用</button>
+  </view>
+</view>

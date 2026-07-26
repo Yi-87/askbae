@@ -9,7 +9,9 @@ const questionsData = JSON.parse(
 );
 
 function getTodayDate() {
-  return new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const shanghai = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+  return shanghai.toISOString().slice(0, 10);
 }
 
 const SENSITIVITY_ORDER = { L0: 0, L1: 1, L2: 2, L3: 3 };
@@ -81,6 +83,7 @@ exports.main = async (event) => {
   if (existing.data.length > 0) {
     const dq = existing.data[0];
     const result = {
+      record_id: dq._id,
       question_id: dq.question_id,
       dimension: dq.dimension,
       stage: dq.stage,
@@ -92,9 +95,9 @@ exports.main = async (event) => {
     if (dq.sensitivity === 'L3') {
       result.ready_openids = dq.ready_openids || [];
       result.my_ready = (dq.ready_openids || []).includes(OPENID);
-      if (dq.status === 'revealed') {
-        const question = questionsData.questions.find(q => q.id === dq.question_id);
-        if (question) result.text = question.text;
+      const readyOpenids = dq.ready_openids || [];
+      if (readyOpenids.length >= 2 || dq.status === 'revealed') {
+        result.text = dq.text;
       }
     } else {
       result.text = dq.text;
@@ -102,7 +105,7 @@ exports.main = async (event) => {
     return result;
   }
 
-  const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000 + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const recent = await db.collection('daily_questions')
     .where({ couple_id: coupleId, date: _.gte(fourteenDaysAgo) })
     .get();
@@ -123,14 +126,18 @@ exports.main = async (event) => {
     date: today,
     status: 'pending',
     ready_openids: [],
+    text: question.text,
     created_at: new Date().toISOString()
   };
-  if (question.sensitivity !== 'L3') {
-    dqRecord.text = question.text;
-  }
   await db.collection('daily_questions').add({ data: dqRecord });
 
+  const insertResult = await db.collection('daily_questions')
+    .where({ couple_id: coupleId, date: today })
+    .get();
+  const recordId = insertResult.data[0]._id;
+
   const result = {
+    record_id: recordId,
     question_id: question.id,
     dimension: question.dimension,
     stage: question.stage,

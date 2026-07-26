@@ -70,7 +70,32 @@ const createMockCollection = (name, initialData = []) => {
 
     where(condition) {
       const filtered = data.filter(r => {
-        return Object.keys(condition).every(k => r[k] === condition[k]);
+        return Object.keys(condition).every(k => {
+          const val = condition[k];
+          // 支持 _.in 操作符
+          if (val && val._in) {
+            return val._in.includes(r[k]);
+          }
+          // 支持 _.gte 操作符
+          if (val && val._gte !== undefined) {
+            return r[k] >= val._gte;
+          }
+          // 支持 _.exists 操作符
+          if (val && val._exists !== undefined) {
+            const has = r[k] !== undefined && r[k] !== null;
+            return val._exists ? has : !has;
+          }
+          // 支持 _.elemMatch 操作符（简化版）
+          if (val && val._elemMatch) {
+            const arr = r[k];
+            if (!Array.isArray(arr)) return false;
+            if (val._elemMatch._eq !== undefined) {
+              return arr.includes(val._elemMatch._eq);
+            }
+            return arr.some(item => item === val._elemMatch);
+          }
+          return r[k] === val;
+        });
       });
       return createWhereChain(filtered, data);
     },
@@ -180,11 +205,16 @@ jest.mock('wx-server-sdk', () => {
       }
     }
   };
-  // command 对象需要通过 database() 调用获取，这里模拟 _.addToSet
+  // command 对象需要通过 database() 调用获取，这里模拟 _.addToSet 和 _.in
   Object.defineProperty(mockDB, 'command', {
     get() {
       return {
-        addToSet: (val) => ({ _addToSet: val })
+        addToSet: (val) => ({ _addToSet: val }),
+        in: (arr) => ({ _in: arr }),
+        gte: (val) => ({ _gte: val }),
+        exists: (val) => ({ _exists: val }),
+        elemMatch: (val) => ({ _elemMatch: val }),
+        eq: (val) => ({ _eq: val })
       };
     }
   });

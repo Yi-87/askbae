@@ -1,6 +1,6 @@
 Component({
   properties: {
-    questionId: String,
+    recordId: String,
     readyOpenids: Array,
     myReady: Boolean
   },

@@ -2,25 +2,20 @@ const cloud = require('wx-server-sdk');
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 
 exports.main = async (event) => {
-  const { question_id } = event;
+  const { record_id } = event;
   const { OPENID } = cloud.getWXContext();
   const db = cloud.database();
 
-  const users = await db.collection('users').where({ openid: OPENID }).get();
-  if (users.data.length === 0 || !users.data[0].couple_id) {
-    throw new Error('not paired');
+  if (!record_id) {
+    throw new Error('record_id required');
   }
 
-  const coupleId = users.data[0].couple_id;
-
-  const dqs = await db.collection('daily_questions')
-    .where({ couple_id: coupleId, question_id })
-    .get();
-  if (dqs.data.length === 0) {
+  const dqs = await db.collection('daily_questions').doc(record_id).get();
+  if (!dqs.data) {
     throw new Error('question not found');
   }
 
-  const dq = dqs.data[0];
+  const dq = dqs.data;
   const isL3 = dq.sensitivity === 'L3';
 
   if (dq.status !== 'revealed') {
@@ -28,7 +23,7 @@ exports.main = async (event) => {
   }
 
   const answers = await db.collection('answers')
-    .where({ question_id: dq._id })
+    .where({ dq_id: record_id })
     .get();
 
   const myAnswer = answers.data.find(a => a.user_openid === OPENID);
@@ -36,6 +31,7 @@ exports.main = async (event) => {
 
   return {
     status: 'revealed',
+    record_id: record_id,
     question_id: dq.question_id,
     text: dq.text,
     dimension: dq.dimension,

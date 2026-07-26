@@ -29,7 +29,7 @@ Page({
   autoJoin(code) {
     api.join(code).then(() => {
       wx.showToast({ title: '配对成功！' });
-      wx.switchTab({ url: '/pages/index/index' });
+      wx.redirectTo({ url: '/pages/guide/guide' });
     }).catch(e => {
       const msg = getErrorMessage(e);
       this.setData({ errorMsg: msg, autoJoining: false });
@@ -68,7 +68,7 @@ Page({
     }
     api.join(this.data.inviteCode).then(() => {
       wx.showToast({ title: '配对成功！' });
-      wx.switchTab({ url: '/pages/index/index' });
+      wx.redirectTo({ url: '/pages/guide/guide' });
     }).catch(e => {
       const msg = getErrorMessage(e);
       this.setData({ errorMsg: msg });
@@ -82,7 +82,7 @@ Page({
   onTestMockPair() {
     api.testMockPair().then(() => {
       wx.showToast({ title: '测试配对成功' });
-      wx.switchTab({ url: '/pages/index/index' });
+      wx.redirectTo({ url: '/pages/guide/guide' });
     }).catch(e => {
       this.setData({ errorMsg: getErrorMessage(e) });
       wx.showToast({ title: getErrorMessage(e), icon: 'none' });

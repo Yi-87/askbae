@@ -9,7 +9,9 @@ const questionsData = JSON.parse(
 );
 
 function getTodayDate() {
-  return new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const shanghai = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+  return shanghai.toISOString().slice(0, 10);
 }
 
 exports.main = async (event) => {
@@ -65,15 +67,14 @@ exports.main = async (event) => {
     sensitivity: newQuestion.sensitivity,
     status: 'pending',
     ready_openids: [],
+    text: newQuestion.text,
     swap_count: current.swap_count + 1
   };
-  if (newQuestion.sensitivity !== 'L3') {
-    updateData.text = newQuestion.text;
-  }
 
   await db.collection('daily_questions').doc(current._id).update({ data: updateData });
 
   const result = {
+    record_id: current._id,
     question_id: newQuestion.id,
     dimension: newQuestion.dimension,
     stage: newQuestion.stage,

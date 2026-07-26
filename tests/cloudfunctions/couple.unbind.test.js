@@ -22,7 +22,7 @@ test('couple/unbind: records confirmation, unbinds when both confirmed', async (
   }]);
 
   const handler = require('../../cloudfunctions/couple-unbind/index');
-  const result = await handler.main({ action: 'confirm' });
+  const result = await handler.main({ action: 'negotiate' });
 
   expect(result.unbound).toBe(true);
 
@@ -43,7 +43,7 @@ test('couple/unbind: adds confirmation when first to confirm', async () => {
   }]);
 
   const handler = require('../../cloudfunctions/couple-unbind/index');
-  const result = await handler.main({ action: 'confirm' });
+  const result = await handler.main({ action: 'negotiate' });
 
   expect(result.unbound).toBe(false);
   expect(result.waiting_partner).toBe(true);

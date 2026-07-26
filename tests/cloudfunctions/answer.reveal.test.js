@@ -20,12 +20,12 @@ test('answer/reveal: returns both answers when revealed', async () => {
     swap_count: 0, created_at: new Date().toISOString()
   }]);
   seedDB('answers', [
-    { _id: 'a1', question_id: 'dq_001', user_openid: 'openid_user_a', content: '我的答案', submitted_at: '2026-06-30T10:00:00Z' },
-    { _id: 'a2', question_id: 'dq_001', user_openid: 'openid_user_b', content: 'TA的答案', submitted_at: '2026-06-30T10:05:00Z' }
+    { _id: 'a1', dq_id: 'dq_001', question_id: 'S-01', user_openid: 'openid_user_a', content: '我的答案', submitted_at: '2026-06-30T10:00:00Z' },
+    { _id: 'a2', dq_id: 'dq_001', question_id: 'S-01', user_openid: 'openid_user_b', content: 'TA的答案', submitted_at: '2026-06-30T10:05:00Z' }
   ]);
 
   const handler = require('../../cloudfunctions/answer-reveal/index');
-  const result = await handler.main({ question_id: 'S-01' });
+  const result = await handler.main({ record_id: 'dq_001' });
 
   expect(result.status).toBe('revealed');
   expect(result.my_answer).toBeDefined();
@@ -43,7 +43,7 @@ test('answer/reveal: returns waiting when half_answered', async () => {
   }]);
 
   const handler = require('../../cloudfunctions/answer-reveal/index');
-  const result = await handler.main({ question_id: 'S-01' });
+  const result = await handler.main({ record_id: 'dq_002' });
 
   expect(result.status).toBe('waiting');
 });
@@ -57,12 +57,12 @@ test('answer/reveal: L3 question hides partner answer text', async () => {
     swap_count: 0, created_at: new Date().toISOString()
   }]);
   seedDB('answers', [
-    { _id: 'a3', question_id: 'dq_003', user_openid: 'openid_user_a', content: '我的L3答案', submitted_at: '2026-06-30T10:00:00Z' },
-    { _id: 'a4', question_id: 'dq_003', user_openid: 'openid_user_b', content: 'TA的L3答案', submitted_at: '2026-06-30T10:05:00Z' }
+    { _id: 'a3', dq_id: 'dq_003', question_id: 'M-01', user_openid: 'openid_user_a', content: '我的L3答案', submitted_at: '2026-06-30T10:00:00Z' },
+    { _id: 'a4', dq_id: 'dq_003', question_id: 'M-01', user_openid: 'openid_user_b', content: 'TA的L3答案', submitted_at: '2026-06-30T10:05:00Z' }
   ]);
 
   const handler = require('../../cloudfunctions/answer-reveal/index');
-  const result = await handler.main({ question_id: 'M-01' });
+  const result = await handler.main({ record_id: 'dq_003' });
 
   expect(result.status).toBe('revealed');
   expect(result.my_answer.content).toBe('我的L3答案');

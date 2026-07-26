@@ -4,7 +4,8 @@
     "pages/answer/answer",
     "pages/pair/pair",
     "pages/history/history",
-    "pages/profile/profile"
+    "pages/profile/profile",
+    "pages/guide/guide"
   ],
   "window": {
     "navigationBarBackgroundColor": "#fbf7f2",

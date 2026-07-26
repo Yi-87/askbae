@@ -25,7 +25,7 @@
     <button class="pair-btn" bindtap="onGoPair">去配对</button>
   </view>
   <view wx:elif="{{status === 'l3_locked'}}" class="l3">
-    <l3-gate questionId="{{question.question_id}}" readyOpenids="{{readyOpenids}}" myReady="{{myReady}}" bind:ready="onL3Ready" />
+    <l3-gate record-id="{{question.record_id}}" ready-openids="{{readyOpenids}}" my-ready="{{myReady}}" bind:ready="onL3Ready" />
   </view>
   <view wx:elif="{{status === 'pending'}}" class="today">
     <question-card question="{{question}}" bind:start="onStartAnswer" bind:swap="onSwap" />

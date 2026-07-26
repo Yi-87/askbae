@@ -54,5 +54,15 @@
     "ignore": [],
     "include": []
   },
-  "editorSetting": {}
+  "editorSetting": {},
+  "cloud": {
+    "devEnv": "cloud1-d5gn9537i36303503",
+    "testEnv": "cloud1-d5gn9537i36303503",
+    "envInfo": {
+      "cloud1-d5gn9537i36303503": {
+        "id": "cloud1-d5gn9537i36303503",
+        "name": "cloud1"
+      }
+    }
+  }
 }

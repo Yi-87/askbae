@@ -52,7 +52,7 @@ Page({
     try {
       const q = await api.todayQuestion();
       if (q.status === 'revealed') {
-        const reveal = await api.revealAnswer(q.question_id);
+        const reveal = await api.revealAnswer(q.record_id);
         this.setData({
           hasCouple: true,
           question: q,
@@ -73,7 +73,7 @@ Page({
         this.setData({
           hasCouple: true,
           question: q,
-          status: q.sensitivity === 'L3' ? 'l3_locked' : 'pending',
+          status: q.sensitivity === 'L3' && (q.ready_openids || []).length < 2 ? 'l3_locked' : 'pending',
           readyOpenids: q.ready_openids || [],
           myReady: q.my_ready || false
         });
@@ -93,7 +93,7 @@ Page({
     this.loadToday();
   },
   onStartAnswer() {
-    wx.navigateTo({ url: `/pages/answer/answer?questionId=${this.data.question.question_id}` });
+    wx.navigateTo({ url: `/pages/answer/answer?recordId=${this.data.question.record_id}` });
   },
   onSwap() {
     api.swapQuestion().then(q => {
@@ -109,8 +109,8 @@ Page({
     });
   },
   onL3Ready() {
-    api.l3Ready(this.data.question.question_id).then(res => {
-      if (res.unlocked) {
+    api.l3Ready(this.data.question.record_id).then(res => {
+      if (res.both_ready) {
         wx.showToast({ title: '双方已确认，题目已解锁', icon: 'success' });
         this.setData({
           status: 'pending',
@@ -127,9 +127,14 @@ Page({
     });
   },
   onTestPartnerAnswer() {
-    api.testPartnerAnswer().then(res => {
+    api.testPartnerAnswer().then(async res => {
       wx.showToast({ title: '对方已回答', icon: 'success' });
-      this.setData({ status: res.status });
+      if (res.status === 'revealed') {
+        const reveal = await api.revealAnswer(this.data.question.record_id);
+        this.setData({ status: 'revealed', revealData: reveal });
+      } else {
+        this.setData({ status: res.status });
+      }
     }).catch(e => {
       wx.showToast({ title: e.message, icon: 'none' });
     });

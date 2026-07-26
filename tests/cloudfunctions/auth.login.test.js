@@ -1,26 +1,21 @@
 // tests/cloudfunctions/auth.login.test.js
+// auth-login 云函数使用 cloud.getWXContext() 获取 OPENID（云函数标准做法），
+// 不再调用 code2Session。测试通过覆盖 getWXContext 来模拟不同用户。
 const cloud = require('wx-server-sdk');
-
-// Mock code2Session
-cloud.openapi = {
-  auth: {
-    code2Session: jest.fn()
-  }
-};
 
 beforeEach(() => {
   resetMockDB();
-  cloud.openapi.auth.code2Session.mockReset();
 });
 
 test('auth/login: new user creates profile and returns openid', async () => {
-  cloud.openapi.auth.code2Session.mockResolvedValue({
-    openid: 'wx_openid_001',
-    unionid: 'wx_unionid_001'
+  cloud.getWXContext = () => ({
+    OPENID: 'wx_openid_001',
+    APPID: 'test_appid',
+    UNIONID: 'wx_unionid_001'
   });
 
   const handler = require('../../cloudfunctions/auth-login/index');
-  const result = await handler.main({ code: 'test_code_001' });
+  const result = await handler.main({});
 
   expect(result.openid).toBe('wx_openid_001');
   expect(result.isNew).toBe(true);
@@ -34,9 +29,10 @@ test('auth/login: new user creates profile and returns openid', async () => {
 });
 
 test('auth/login: existing user returns profile with couple_id', async () => {
-  cloud.openapi.auth.code2Session.mockResolvedValue({
-    openid: 'wx_openid_002',
-    unionid: 'wx_unionid_002'
+  cloud.getWXContext = () => ({
+    OPENID: 'wx_openid_002',
+    APPID: 'test_appid',
+    UNIONID: 'wx_unionid_002'
   });
 
   seedDB('users', [{
@@ -48,16 +44,26 @@ test('auth/login: existing user returns profile with couple_id', async () => {
   }]);
 
   const handler = require('../../cloudfunctions/auth-login/index');
-  const result = await handler.main({ code: 'test_code_002' });
+  const result = await handler.main({});
 
   expect(result.openid).toBe('wx_openid_002');
   expect(result.isNew).toBe(false);
   expect(result.couple_id).toBe('couple_abc');
 });
 
-test('auth/login: code2Session failure returns error', async () => {
-  cloud.openapi.auth.code2Session.mockRejectedValue(new Error('invalid code'));
+test('auth/login: new user without UNIONID stores empty string', async () => {
+  cloud.getWXContext = () => ({
+    OPENID: 'wx_openid_003',
+    APPID: 'test_appid',
+    UNIONID: ''
+  });
 
   const handler = require('../../cloudfunctions/auth-login/index');
-  await expect(handler.main({ code: 'bad_code' })).rejects.toThrow('login failed');
+  const result = await handler.main({});
+
+  expect(result.openid).toBe('wx_openid_003');
+  expect(result.isNew).toBe(true);
+
+  const users = getDB('users');
+  expect(users[0].unionid).toBe('');
 });

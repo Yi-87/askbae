@@ -15,6 +15,7 @@ App({
       const result = await api.login();
       this.globalData.openid = result.openid;
       this.globalData.coupleId = result.couple_id || null;
+      console.log('=== openid ===', result.openid);
     } catch (e) {
       console.error('login failed', e);
     }

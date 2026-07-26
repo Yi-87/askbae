@@ -13,6 +13,12 @@ exports.main = async (event) => {
 
   const coupleId = users.data[0].couple_id;
 
+  // 校验当前关系未结束，避免异常状态下答案重复出现
+  const roomRes = await db.collection('couple_rooms').doc(coupleId).get();
+  if (!roomRes.data || roomRes.data.deleted_at) {
+    return { items: [] };
+  }
+
   const dqs = await db.collection('daily_questions')
     .where({ couple_id: coupleId, status: 'revealed' })
     .orderBy('date', 'desc')
@@ -25,13 +31,13 @@ exports.main = async (event) => {
   // 一次性查出所有相关答案，避免 N+1 查询
   const dqIds = dqs.data.map(d => d._id);
   const allAnswersRes = await db.collection('answers')
-    .where({ question_id: _.in(dqIds) })
+    .where({ dq_id: _.in(dqIds) })
     .get();
 
   const answersByQid = {};
   allAnswersRes.data.forEach(a => {
-    if (!answersByQid[a.question_id]) answersByQid[a.question_id] = [];
-    answersByQid[a.question_id].push(a);
+    if (!answersByQid[a.dq_id]) answersByQid[a.dq_id] = [];
+    answersByQid[a.dq_id].push(a);
   });
 
   const items = dqs.data.map(dq => {

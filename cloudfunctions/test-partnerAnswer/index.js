@@ -5,11 +5,13 @@ const MOCK_PARTNER_OPENID = 'mock_partner_test';
 
 // 开发者 openid 白名单 —— 将你自己的 openid 填入此处
 const DEVELOPER_OPENIDS = [
-  // '你的openid'
+  'olLN43SpIRNmnzwS9TXdO_9A2mt8'
 ];
 
 function getTodayDate() {
-  return new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const shanghai = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+  return shanghai.toISOString().slice(0, 10);
 }
 
 exports.main = async (event) => {
@@ -45,7 +47,7 @@ exports.main = async (event) => {
 
   // 检查 mock partner 是否已答
   const existing = await db.collection('answers')
-    .where({ question_id: dq._id, user_openid: MOCK_PARTNER_OPENID })
+    .where({ dq_id: dq._id, user_openid: MOCK_PARTNER_OPENID })
     .get();
   if (existing.data.length > 0) {
     throw new Error('mock partner already answered');
@@ -55,7 +57,8 @@ exports.main = async (event) => {
   const mockContent = event.content || '（模拟对方的回答）';
   await db.collection('answers').add({
     data: {
-      question_id: dq._id,
+      dq_id: dq._id,
+      question_id: dq.question_id,
       user_openid: MOCK_PARTNER_OPENID,
       content: mockContent,
       submitted_at: new Date().toISOString()
@@ -64,7 +67,7 @@ exports.main = async (event) => {
 
   // 更新问题状态
   const allAnswers = await db.collection('answers')
-    .where({ question_id: dq._id })
+    .where({ dq_id: dq._id })
     .get();
 
   if (allAnswers.data.length >= 2) {
