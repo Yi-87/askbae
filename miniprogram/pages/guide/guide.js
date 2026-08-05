@@ -16,18 +16,37 @@ Page({
     this.setData({ l3Enabled: e.currentTarget.dataset.value === 'true' });
   },
   onComplete() {
-    // 保存阶段和 L3 设置
-    Promise.all([
-      api.updateStage(this.data.stage),
-      api.updateSettings({ l3_enabled: this.data.l3Enabled })
-    ]).then(() => {
-      wx.switchTab({ url: '/pages/index/index' });
-    }).catch(() => {
-      // 即使保存失败也进入首页，用户可在 profile 页修改
-      wx.switchTab({ url: '/pages/index/index' });
+    // 尝试保存阶段和 L3 设置，无论成功与否都跳转
+    const savePromise = api.coupleInfo().then(info => {
+      if (info.paired) {
+        return Promise.all([
+          api.updateStage(this.data.stage).catch(() => {}),
+          api.updateSettings({ l3_enabled: this.data.l3Enabled }).catch(() => {})
+        ]);
+      }
+      // 未配对：保存失败也正常，跳配对页
+      return Promise.resolve();
+    }).catch(() => {});
+
+    savePromise.then(() => {
+      return api.coupleInfo().catch(() => ({ paired: false }));
+    }).then(info => {
+      if (info.paired) {
+        wx.switchTab({ url: '/pages/index/index' });
+      } else {
+        wx.redirectTo({ url: '/pages/pair/pair' });
+      }
     });
   },
   onSkip() {
-    wx.switchTab({ url: '/pages/index/index' });
+    api.coupleInfo().then(info => {
+      if (info.paired) {
+        wx.switchTab({ url: '/pages/index/index' });
+      } else {
+        wx.redirectTo({ url: '/pages/pair/pair' });
+      }
+    }).catch(() => {
+      wx.redirectTo({ url: '/pages/pair/pair' });
+    });
   }
 });

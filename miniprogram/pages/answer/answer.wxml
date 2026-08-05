@@ -1,23 +1,53 @@
 <view class="page">
-  <view wx:if="{{status === 'loading'}}" class="loading">
-    <text class="loading-text">加载中...</text>
+  <!-- 加载中 -->
+  <view wx:if="{{status === 'loading'}}" class="state-center">
+    <text class="state-text">加载中...</text>
   </view>
-  <view wx:elif="{{status === 'error'}}" class="error">
-    <text>加载失败，请返回重试</text>
+
+  <!-- 加载失败 -->
+  <view wx:elif="{{status === 'error'}}" class="state-center">
+    <text class="state-text error">加载失败</text>
+    <button class="state-btn" bindtap="onGoBack">返回</button>
   </view>
-  <view wx:elif="{{status === 'editing' && question}}" class="answer-form">
-    <view class="question-header">
-      <text class="question-text">{{question.text}}</text>
-      <text class="question-meta">{{dimensionLabel}} · {{question.sensitivity}}</text>
+
+  <!-- 编辑中 -->
+  <block wx:elif="{{status === 'editing' || status === 'already_answered'}}">
+    <view class="answer-form" wx:if="{{question}}">
+      <view class="question-header">
+        <text class="question-text">{{question.text}}</text>
+        <text class="question-meta">{{dimensionLabel}} · {{question.sensitivity}}</text>
+      </view>
+      <textarea
+        class="answer-textarea"
+        placeholder="写下你的答案..."
+        value="{{content}}"
+        bindinput="onInput"
+        maxlength="2000"
+        disabled="{{status === 'already_answered'}}" />
+      <text class="counter">{{content.length}}/2000</text>
+      <button
+        class="submit-btn"
+        bindtap="onSubmit"
+        disabled="{{submitting || status === 'already_answered'}}">
+        {{submitting ? '提交中...' : (status === 'already_answered' ? '已提交' : '提交')}}
+      </button>
     </view>
-    <textarea class="answer-textarea" placeholder="写下你的答案..." value="{{content}}" bindinput="onInput" maxlength="2000" />
-    <text class="counter">{{content.length}}/2000</text>
-    <button class="submit-btn" bindtap="onSubmit" disabled="{{submitting}}">提交</button>
+  </block>
+
+  <!-- 已提交，等待对方 -->
+  <view wx:elif="{{status === 'submitted'}}" class="state-center submitted">
+    <text class="state-emoji">💌</text>
+    <text class="state-title">答案已提交</text>
+    <text class="state-text">正在等 TA 的答案，揭晓后自动通知你</text>
+    <view class="state-spinner"></view>
+    <button class="state-btn" bindtap="onGoBack">返回首页</button>
   </view>
-  <view wx:elif="{{status === 'waiting'}}" class="waiting">
-    <waiting-card />
-  </view>
-  <view wx:elif="{{status === 'revealed'}}" class="done">
-    <text>已解锁！返回查看对方答案</text>
+
+  <!-- 双方都答完，已揭晓 -->
+  <view wx:elif="{{status === 'revealed'}}" class="state-center revealed">
+    <text class="state-emoji">🎉</text>
+    <text class="state-title">已揭晓！</text>
+    <text class="state-text">双方都回答了</text>
+    <button class="state-btn primary" bindtap="onGoBack">查看答案</button>
   </view>
 </view>

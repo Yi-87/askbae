@@ -1,0 +1,42 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="loading">
+    <text class="loading-text">加载中...</text>
+  </view>
+  <view wx:else>
+    <view class="header">
+      <text class="title">可以接受哪些问题？</text>
+      <text class="subtitle">双方都选完才能进入首页，难度可以随时调整</text>
+    </view>
+
+    <view class="status-row">
+      <view class="status-item {{myReady ? 'ready' : ''}}">
+        <text class="status-label">我</text>
+        <text class="status-icon">{{myReady ? '✓' : '○'}}</text>
+      </view>
+      <view class="status-item {{partnerReady ? 'ready' : ''}}">
+        <text class="status-label">TA</text>
+        <text class="status-icon">{{partnerReady ? '✓' : '○'}}</text>
+      </view>
+    </view>
+
+    <view class="difficulties">
+      <view wx:for="{{difficulties}}" wx:key="value"
+            class="diff-card {{difficulty === item.value ? 'selected' : ''}} {{myReady ? 'locked' : ''}}"
+            bindtap="onDifficultySelect"
+            data-value="{{item.value}}">
+        <view class="diff-info">
+          <text class="diff-name">{{item.label}}</text>
+          <text class="diff-desc">{{item.desc}}</text>
+        </view>
+        <text wx:if="{{difficulty === item.value}}" class="diff-check">✓</text>
+      </view>
+    </view>
+
+    <view class="footer">
+      <button class="primary-btn" bindtap="onConfirm">
+        {{myReady ? (bothReady ? '进入首页' : '等待 TA') : '确认选择'}}
+      </button>
+      <button class="skip-btn" bindtap="onSkip">先跳过</button>
+    </view>
+  </view>
+</view>

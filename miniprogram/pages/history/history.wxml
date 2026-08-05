@@ -45,7 +45,10 @@
         <text class="back-arrow">‹</text>
         <text class="back-text">返回过往关系列表</text>
       </view>
-      <view wx:if="{{pastItems.length === 0}}" class="empty">
+      <view wx:if="{{pastItemsLoading}}" class="loading">
+        <text class="loading-text">加载中...</text>
+      </view>
+      <view wx:elif="{{pastItems.length === 0}}" class="empty">
         <text>这段关系还没有解锁的记录</text>
       </view>
       <view wx:else>

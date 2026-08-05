@@ -1,0 +1,138 @@
+/* pages/pair-difficulty/pair-difficulty.wxss */
+.page {
+  padding: 40rpx;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.loading {
+  text-align: center;
+  margin-top: 400rpx;
+}
+.loading-text {
+  color: #999;
+  font-size: 28rpx;
+}
+
+.header {
+  margin-bottom: 40rpx;
+}
+.title {
+  display: block;
+  font-size: 44rpx;
+  font-weight: 700;
+  color: #333;
+  margin-bottom: 16rpx;
+}
+.subtitle {
+  display: block;
+  font-size: 26rpx;
+  color: #999;
+  line-height: 1.5;
+}
+
+.status-row {
+  display: flex;
+  gap: 24rpx;
+  margin-bottom: 40rpx;
+}
+.status-item {
+  flex: 1;
+  background: #f5f5f5;
+  border: 2rpx solid #eee;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.status-item.ready {
+  background: #f0f9f0;
+  border-color: #6ab86a;
+}
+.status-label {
+  font-size: 28rpx;
+  color: #666;
+  font-weight: 500;
+}
+.status-item.ready .status-label {
+  color: #6ab86a;
+}
+.status-icon {
+  font-size: 32rpx;
+  color: #ccc;
+}
+.status-item.ready .status-icon {
+  color: #6ab86a;
+}
+
+.difficulties {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+  margin-bottom: 40rpx;
+}
+.diff-card {
+  background: #f5f5f5;
+  border: 2rpx solid #eee;
+  border-radius: 20rpx;
+  padding: 28rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.diff-card.selected {
+  background: #fff5f0;
+  border-color: #c95f4a;
+}
+.diff-card.locked {
+  opacity: 0.6;
+}
+.diff-info {
+  flex: 1;
+}
+.diff-name {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 8rpx;
+}
+.diff-desc {
+  display: block;
+  font-size: 24rpx;
+  color: #999;
+  line-height: 1.4;
+}
+.diff-check {
+  font-size: 36rpx;
+  color: #c95f4a;
+  font-weight: 700;
+}
+
+.footer {
+  padding-top: 20rpx;
+}
+.primary-btn {
+  width: 100%;
+  height: 88rpx;
+  border-radius: 44rpx;
+  background: #c95f4a;
+  color: #fff;
+  font-size: 32rpx;
+  font-weight: 600;
+  line-height: 88rpx;
+  border: none;
+  margin-bottom: 16rpx;
+}
+.skip-btn {
+  width: 100%;
+  height: 72rpx;
+  background: transparent;
+  color: #999;
+  font-size: 28rpx;
+  border: none;
+  line-height: 72rpx;
+}

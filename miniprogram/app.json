@@ -5,7 +5,9 @@
     "pages/pair/pair",
     "pages/history/history",
     "pages/profile/profile",
-    "pages/guide/guide"
+    "pages/guide/guide",
+    "pages/pair-stage/pair-stage",
+    "pages/pair-difficulty/pair-difficulty"
   ],
   "window": {
     "navigationBarBackgroundColor": "#fbf7f2",

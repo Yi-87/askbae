@@ -64,7 +64,7 @@ test('question/swap: rejects if anyone already answered', async () => {
     status: 'half_answered', swap_count: 0, created_at: new Date().toISOString()
   }]);
   seedDB('answers', [{
-    _id: 'ans_001', question_id: 'dq_003', user_openid: 'openid_user_b',
+    _id: 'ans_001', dq_id: 'dq_003', question_id: 'S-01', user_openid: 'openid_user_b',
     content: '对方已答', submitted_at: new Date().toISOString()
   }]);
 

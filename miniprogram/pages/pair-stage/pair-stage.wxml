@@ -1,0 +1,43 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="loading">
+    <text class="loading-text">加载中...</text>
+  </view>
+  <view wx:else>
+    <view class="header">
+      <text class="title">你们在什么阶段？</text>
+      <text class="subtitle">两个人都选完才能进入首页，关系变了随时回来改</text>
+    </view>
+
+    <view class="status-row">
+      <view class="status-item {{myReady ? 'ready' : ''}}">
+        <text class="status-label">我</text>
+        <text class="status-icon">{{myReady ? '✓' : '○'}}</text>
+      </view>
+      <view class="status-item {{partnerReady ? 'ready' : ''}}">
+        <text class="status-label">TA</text>
+        <text class="status-icon">{{partnerReady ? '✓' : '○'}}</text>
+      </view>
+    </view>
+
+    <view class="stages">
+      <view wx:for="{{stages}}" wx:key="value"
+            class="stage-card {{stage === item.value ? 'selected' : ''}} {{myReady ? 'locked' : ''}}"
+            bindtap="onStageSelect"
+            data-stage="{{item.value}}">
+        <text class="stage-icon">{{item.icon}}</text>
+        <view class="stage-info">
+          <text class="stage-name">{{item.name}}</text>
+          <text class="stage-desc">{{item.desc}}</text>
+        </view>
+        <text wx:if="{{stage === item.value}}" class="stage-check">✓</text>
+      </view>
+    </view>
+
+    <view class="footer">
+      <button class="primary-btn" bindtap="onConfirm">
+        {{myReady ? (bothReady ? '进入下一步' : '等待 TA') : '确认选择'}}
+      </button>
+      <button class="skip-btn" bindtap="onSkip">先跳过</button>
+    </view>
+  </view>
+</view>

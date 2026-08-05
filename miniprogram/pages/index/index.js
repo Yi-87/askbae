@@ -1,4 +1,6 @@
 const api = require('../../utils/api');
+const sync = require('../../utils/sync');
+
 Page({
   data: {
     hasCouple: false,
@@ -7,23 +9,25 @@ Page({
     readyOpenids: [],
     myReady: false,
     revealData: null,
-    timer: null,
+    partnerReady: false,
     reconcileNotice: false
   },
   onShow() {
     this.loadToday();
     this.checkReconcile();
   },
-  async checkReconcile() {
-    try {
-      const info = await api.coupleInfo();
-      if (info && info.pending_reconcile) {
-        this.setData({ reconcileNotice: true });
-      } else {
-        this.setData({ reconcileNotice: false });
-      }
-    } catch (e) {
-      // 静默失败
+  onUnload() {
+    if (this.unsubscribeSync) {
+      this.unsubscribeSync();
+      this.unsubscribeSync = null;
+    }
+  },
+  checkReconcile() {
+    const info = sync.getLatest();
+    if (info && info.pending_reconcile) {
+      this.setData({ reconcileNotice: true });
+    } else {
+      this.setData({ reconcileNotice: false });
     }
   },
   onReconcileAccept() {
@@ -45,12 +49,34 @@ Page({
       wx.showToast({ title: e.message, icon: 'none' });
     });
   },
-  onHide() {
-    if (this.data.timer) clearInterval(this.data.timer);
+  // 订阅 sync 事件
+  subscribeSyncEvents() {
+    if (this.unsubscribeSync) return;
+    this.unsubscribeSync = sync.subscribe((event) => {
+      if (event.type === 'init') return;
+      // 对方解除配对
+      if (event.type === 'unpaired') {
+        this.setData({ hasCouple: false, status: 'no_couple' });
+        wx.showToast({ title: '对方已解除配对', icon: 'none' });
+        return;
+      }
+      // 对方选择 L3 准备
+      if (event.type === 'partner_difficulty_selected' || event.type === 'l3_changed') {
+        // 重新拉今日题目
+        this.loadToday();
+        return;
+      }
+    });
   },
   async loadToday() {
     try {
       const q = await api.todayQuestion();
+      if (!q) {
+        this.setData({ hasCouple: false, status: 'no_couple' });
+        return;
+      }
+      // 订阅 sync 事件
+      this.subscribeSyncEvents();
       if (q.status === 'revealed') {
         const reveal = await api.revealAnswer(q.record_id);
         this.setData({
@@ -62,6 +88,7 @@ Page({
           myReady: q.my_ready || false
         });
       } else if (q.status === 'half_answered') {
+        // 对方已答了！自动轮询检测
         this.setData({
           hasCouple: true,
           question: q,
@@ -69,6 +96,8 @@ Page({
           readyOpenids: q.ready_openids || [],
           myReady: q.my_ready || false
         });
+        // 启动 2 秒短轮询，等对方揭晓
+        this.pollReveal(q.record_id);
       } else {
         this.setData({
           hasCouple: true,
@@ -88,12 +117,54 @@ Page({
       }
     }
   },
+  // 短轮询等揭晓（最多 60 秒）
+  pollReveal(recordId) {
+    if (this.revealTimer) {
+      clearInterval(this.revealTimer);
+    }
+    let count = 0;
+    this.revealTimer = setInterval(async () => {
+      count++;
+      if (count > 30) {
+        clearInterval(this.revealTimer);
+        this.revealTimer = null;
+        return;
+      }
+      try {
+        const q = await api.todayQuestion();
+        if (q && q.status === 'revealed') {
+          clearInterval(this.revealTimer);
+          this.revealTimer = null;
+          const reveal = await api.revealAnswer(recordId);
+          this.setData({
+            status: 'revealed',
+            revealData: reveal
+          });
+          wx.showToast({ title: '对方已回答', icon: 'success' });
+        }
+      } catch (e) {
+        // 忽略
+      }
+    }, 2000);
+  },
+  onHide() {
+    if (this.revealTimer) {
+      clearInterval(this.revealTimer);
+      this.revealTimer = null;
+    }
+  },
   onRetry() {
     this.setData({ status: 'loading' });
     this.loadToday();
   },
   onStartAnswer() {
-    wx.navigateTo({ url: `/pages/answer/answer?recordId=${this.data.question.record_id}` });
+    const recordId = this.data.question && this.data.question.record_id;
+    if (!recordId) {
+      wx.showToast({ title: '题目加载失败，请重试', icon: 'none' });
+      this.loadToday();
+      return;
+    }
+    wx.navigateTo({ url: `/pages/answer/answer?recordId=${recordId}` });
   },
   onSwap() {
     api.swapQuestion().then(q => {

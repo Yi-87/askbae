@@ -29,7 +29,7 @@ Page({
   autoJoin(code) {
     api.join(code).then(() => {
       wx.showToast({ title: '配对成功！' });
-      wx.redirectTo({ url: '/pages/guide/guide' });
+      wx.redirectTo({ url: '/pages/pair-stage/pair-stage' });
     }).catch(e => {
       const msg = getErrorMessage(e);
       this.setData({ errorMsg: msg, autoJoining: false });
@@ -82,7 +82,7 @@ Page({
   onTestMockPair() {
     api.testMockPair().then(() => {
       wx.showToast({ title: '测试配对成功' });
-      wx.redirectTo({ url: '/pages/guide/guide' });
+      wx.redirectTo({ url: '/pages/pair-stage/pair-stage' });
     }).catch(e => {
       this.setData({ errorMsg: getErrorMessage(e) });
       wx.showToast({ title: getErrorMessage(e), icon: 'none' });

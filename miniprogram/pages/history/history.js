@@ -17,6 +17,7 @@ Page({
     pastCouples: [],
     pastLoading: false,
     pastError: '',
+    pastItemsLoading: false,
     viewingPast: false,
     currentPartnerOpenid: '',
     pastItems: [],
@@ -74,7 +75,13 @@ Page({
   },
   onViewPast(e) {
     const partnerOpenid = e.currentTarget.dataset.openid;
-    this.setData({ viewingPast: true, currentPartnerOpenid: partnerOpenid, pastItems: [], pastMonths: {} });
+    this.setData({
+      viewingPast: true,
+      currentPartnerOpenid: partnerOpenid,
+      pastItems: [],
+      pastMonths: {},
+      pastItemsLoading: true
+    });
     api.pastHistory(partnerOpenid).then(res => {
       const months = {};
       res.items.forEach(item => {
@@ -82,14 +89,14 @@ Page({
         if (!months[m]) months[m] = [];
         months[m].push(item);
       });
-      this.setData({ pastItems: res.items, pastMonths: months });
+      this.setData({ pastItems: res.items, pastMonths: months, pastItemsLoading: false });
     }).catch(e => {
       wx.showToast({ title: e.message, icon: 'none' });
-      this.setData({ viewingPast: false });
+      this.setData({ viewingPast: false, pastItemsLoading: false });
     });
   },
   onBackToPastList() {
-    this.setData({ viewingPast: false, pastItems: [], pastMonths: {} });
+    this.setData({ viewingPast: false, pastItems: [], pastMonths: {}, pastItemsLoading: false });
   },
   onDeletePast(e) {
     const openid = e.currentTarget.dataset.openid;

@@ -47,7 +47,7 @@ exports.main = async (event) => {
   }
 
   const answers = await db.collection('answers')
-    .where({ question_id: current._id })
+    .where({ dq_id: current._id })
     .get();
   if (answers.data.length > 0) {
     throw new Error('already answered, cannot swap');

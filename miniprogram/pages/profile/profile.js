@@ -1,9 +1,11 @@
+// pages/profile/profile.js
 const api = require('../../utils/api');
+const sync = require('../../utils/sync');
 
-const STAGE_DESC = {
-  love: '恋爱版包含 100 个适合恋爱中情侣的问题，帮助你们更了解彼此。',
-  pre_marriage: '婚前版包含 100 个适合备婚情侣的问题，聚焦婚礼规划、财务分工、家庭融合。',
-  marriage: '维护版包含 100 个适合已婚伴侣的问题，关注沟通模式、共同成长和长期幸福。'
+const STAGE_NAME = {
+  love: '恋爱版',
+  pre_marriage: '婚前版',
+  marriage: '维护版'
 };
 
 const DIFFICULTY_MAP = {
@@ -14,26 +16,16 @@ const DIFFICULTY_MAP = {
   L3: '敏感'
 };
 
-const DIFFICULTY_OPTIONS = [
-  { label: '全部', value: 'all' },
-  { label: '轻松 (L0)', value: 'L0' },
-  { label: '中等 (L1)', value: 'L1' },
-  { label: '深刻 (L2)', value: 'L2' },
-  { label: '敏感 (L3)', value: 'L3' }
-];
-
 Page({
   data: {
     stage: 'love',
-    stageDesc: STAGE_DESC.love,
+    stageName: '恋爱版',
     l3Enabled: false,
     reminderEnabled: false,
     difficulty: 'all',
     difficultyLabel: '全部',
-    difficultyOptions: DIFFICULTY_OPTIONS,
     showUnbind: false,
     unbindStep: 'choose',
-    showDifficultyModal: false,
     paired: false,
     coupleId: '',
     createdAt: '',
@@ -42,22 +34,41 @@ Page({
     loading: true
   },
   onShow() {
-    this.setData({ loading: true });
-    Promise.all([
-      api.todayQuestion().catch(() => null),
-      api.coupleInfo().catch(() => null),
-      api.pastCouples().catch(() => ({ list: [] }))
-    ]).then(([q, info, past]) => {
-      const data = { loading: false };
-      if (q && q.stage) {
-        data.stage = q.stage;
-        data.stageDesc = STAGE_DESC[q.stage] || '';
+    this.refreshData();
+    this.subscribeSync();
+  },
+  onUnload() {
+    if (this.unsubscribe) {
+      this.unsubscribe();
+      this.unsubscribe = null;
+    }
+  },
+  subscribeSync() {
+    if (this.unsubscribe) return;
+    this.unsubscribe = sync.subscribe((event) => {
+      // 阶段/难度/L3/提醒被对方改了就刷新
+      if (event.type === 'init') return;
+      if (event.type === 'stage_changed' ||
+          event.type === 'difficulty_changed' ||
+          event.type === 'l3_changed' ||
+          event.type === 'reminder_changed' ||
+          event.type === 'unpaired') {
+        this.refreshData();
       }
-      if (info) {
-        data.paired = info.paired;
+    });
+  },
+  async refreshData() {
+    try {
+      const info = sync.getLatest() || await api.coupleInfo();
+      const past = await api.pastCouples().catch(() => ({ list: [] }));
+      const data = { loading: false };
+      if (info && info.paired) {
+        data.paired = true;
         data.coupleId = info.couple_id || '';
         data.createdAt = info.created_at || '';
         data.createdDate = info.created_at ? info.created_at.slice(0, 10) : '';
+        data.stage = info.stage || 'love';
+        data.stageName = STAGE_NAME[info.stage] || '恋爱版';
         if (info.difficulty !== undefined) {
           data.difficulty = info.difficulty;
           data.difficultyLabel = DIFFICULTY_MAP[info.difficulty] || '全部';
@@ -71,16 +82,15 @@ Page({
         data.pastCount = past.list.length;
       }
       this.setData(data);
-    });
+    } catch (e) {
+      this.setData({ loading: false });
+    }
   },
-  onStageChange(e) {
-    const stage = e.currentTarget.dataset.stage;
-    api.updateStage(stage).then(() => {
-      this.setData({ stage, stageDesc: STAGE_DESC[stage] || '' });
-      wx.showToast({ title: '已更新', icon: 'success' });
-    }).catch(e => {
-      wx.showToast({ title: e.message, icon: 'none' });
-    });
+  onGoStageSetting() {
+    wx.navigateTo({ url: '/pages/pair-stage/pair-stage' });
+  },
+  onGoDifficultySetting() {
+    wx.navigateTo({ url: '/pages/pair-difficulty/pair-difficulty' });
   },
   onUnbind() {
     this.setData({ showUnbind: true, unbindStep: 'choose' });
@@ -91,7 +101,10 @@ Page({
         wx.showToast({ title: '已解除配对', icon: 'success' });
         wx.switchTab({ url: '/pages/index/index' });
       } else {
+        // 通知对方
+        wx.showToast({ title: '已通知对方', icon: 'none' });
         this.setData({ unbindStep: 'negotiate_waiting' });
+        sync.refresh();
       }
     }).catch(e => {
       wx.showToast({ title: e.message, icon: 'none' });
@@ -104,6 +117,7 @@ Page({
     api.unbind('force').then(res => {
       if (res.unbound) {
         wx.showToast({ title: '已强制解除', icon: 'success' });
+        sync.refresh();
         wx.switchTab({ url: '/pages/index/index' });
       }
     }).catch(e => {
@@ -113,27 +127,12 @@ Page({
   onCancelUnbind() {
     this.setData({ showUnbind: false, unbindStep: 'choose' });
   },
-  onDifficultyClick() {
-    this.setData({ showDifficultyModal: true });
-  },
-  onDifficultyClose() {
-    this.setData({ showDifficultyModal: false });
-  },
-  onDifficultySelect(e) {
-    const value = e.currentTarget.dataset.value;
-    const label = DIFFICULTY_MAP[value] || '全部';
-    api.updateSettings({ difficulty: value }).then(() => {
-      this.setData({ difficulty: value, difficultyLabel: label, showDifficultyModal: false });
-      wx.showToast({ title: '已更新', icon: 'success' });
-    }).catch(e => {
-      wx.showToast({ title: e.message, icon: 'none' });
-    });
-  },
   onReminderToggle() {
     const newValue = !this.data.reminderEnabled;
     api.updateSettings({ reminder_enabled: newValue }).then(() => {
       this.setData({ reminderEnabled: newValue });
       wx.showToast({ title: newValue ? '已开启提醒' : '已关闭提醒', icon: 'success' });
+      sync.refresh();
     }).catch(e => {
       wx.showToast({ title: e.message, icon: 'none' });
     });
@@ -141,7 +140,6 @@ Page({
   onL3Toggle() {
     const newValue = !this.data.l3Enabled;
     if (newValue) {
-      // 开启时需二次确认
       wx.showModal({
         title: '开启 L3 敏感问题',
         content: '开启后，每天的问题可能涉及更深层、敏感的话题（如亲密关系、金钱观等）。双方都需要确认"准备好了"才能看到题目。确定开启吗？',
@@ -161,6 +159,7 @@ Page({
     api.updateSettings({ l3_enabled: value }).then(() => {
       this.setData({ l3Enabled: value });
       wx.showToast({ title: value ? '已开启L3敏感问题' : '已关闭L3敏感问题', icon: 'success' });
+      sync.refresh();
     }).catch(e => {
       wx.showToast({ title: e.message, icon: 'none' });
     });
