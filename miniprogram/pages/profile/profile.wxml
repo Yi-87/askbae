@@ -11,9 +11,24 @@
         <text style="font-size: 36rpx;">♥</text>
       </view>
       <view class="pair-info">
-        <text wx:if="{{paired}}" class="paired">已与 TA 配对</text>
+        <text wx:if="{{paired}}" class="paired">
+          已与 {{partnerNickname || 'TA'}} 配对
+          <text class="edit-nickname-btn" bindtap="onEditNickname">✎</text>
+        </text>
         <text wx:else class="unpaired">未配对</text>
         <text wx:if="{{createdDate}}" class="pair-date">配对时间：{{createdDate}}</text>
+      </view>
+    </view>
+
+    <!-- 昵称编辑弹窗 -->
+    <view wx:if="{{editingNickname}}" class="nickname-edit-overlay" bindtap="onNicknameCancel">
+      <view class="nickname-edit-card" catchtap>
+        <text class="nickname-edit-title">修改昵称</text>
+        <input class="nickname-input" placeholder="输入昵称（最多20字）" maxlength="20" value="{{nicknameInput}}" bindinput="onNicknameInput" focus="{{true}}" />
+        <view class="nickname-edit-buttons">
+          <button class="nickname-cancel-btn" bindtap="onNicknameCancel">取消</button>
+          <button class="nickname-confirm-btn" bindtap="onNicknameConfirm">确认</button>
+        </view>
       </view>
     </view>
 
@@ -97,10 +112,21 @@
       </view>
       <view wx:elif="{{unbindStep === 'negotiate_waiting'}}" class="unbind-confirm">
         <text class="unbind-info-text">已发起协商解除请求</text>
-        <text class="unbind-info-desc">需要对方也同意后才会立即生效。在此之前你们的配对关系依然有效。</text>
+        <text class="unbind-info-desc">请分享给对方，对方同意后立即生效。对方也可选择"不同意"表达和好意愿。</text>
+        <button class="share-link-btn" open-type="share">分享给对方</button>
         <button class="unbind-cancel-btn" bindtap="onCancelUnbind">关闭</button>
       </view>
       <text wx:if="{{!showUnbind}}" class="unbind-hint">解除后所有历史记录将保留，但需重新配对</text>
+    </view>
+
+    <!-- 调试工具：模拟通知（仅开发环境显示） -->
+    <view class="debug-section" wx:if="{{isDev}}">
+      <text class="debug-title">🔧 调试工具</text>
+      <view class="debug-buttons">
+        <button class="debug-btn" bindtap="onSimulateUnbindNotify">模拟"对方协商解除"通知</button>
+        <button class="debug-btn" bindtap="onSimulateReconcileNotify">模拟"对方想和好"通知</button>
+        <button class="debug-btn" bindtap="onSimulateStageNotify">模拟"TA选好阶段"通知</button>
+      </view>
     </view>
   </view>
 </view>

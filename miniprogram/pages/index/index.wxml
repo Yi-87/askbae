@@ -1,11 +1,43 @@
 <view class="page">
-  <view wx:if="{{reconcileNotice}}" class="reconcile-modal">
+  <!-- 协商解除通知弹窗 -->
+  <view wx:if="{{unbindNotice}}" class="reconcile-modal">
     <view class="reconcile-card">
-      <text class="reconcile-title">TA 发起了强制解除</text>
-      <text class="reconcile-desc">你的伴侣单方面解除了配对。如果这是一个误会，你可以选择和好；否则可以关闭通知。</text>
+      <text class="reconcile-title">💔 TA 想和你解除配对</text>
+      <text class="reconcile-desc">你的伴侣发起了协商解除请求。你可以选择同意解除，或者表达和好意愿。</text>
       <view class="reconcile-buttons">
-        <button class="reconcile-accept" bindtap="onReconcileAccept">愿意和好</button>
-        <button class="reconcile-reject" bindtap="onReconcileReject">关闭</button>
+        <button class="reconcile-accept" bindtap="onAgreeUnbind">同意解除</button>
+        <button class="reconcile-reject" bindtap="onDisagreeUnbind">不同意，想和好</button>
+      </view>
+    </view>
+  </view>
+  <!-- 强制解除后的和好请求弹窗（B看到） -->
+  <view wx:elif="{{reconcileNotice}}" class="reconcile-modal">
+    <view class="reconcile-card">
+      <text class="reconcile-title">💔 TA 已和你解除配对</text>
+      <text class="reconcile-desc">你的伴侣之前强制解除了配对。你可以选择表达和好意愿（需对方确认），或者开启下一段。</text>
+      <view class="reconcile-buttons">
+        <button class="reconcile-accept" bindtap="onReconcileAccept">我要和 TA 和好</button>
+        <button class="reconcile-reject" bindtap="onNextChapter">开启下一段</button>
+      </view>
+    </view>
+  </view>
+  <!-- B选择好后，显示分享链接 -->
+  <view wx:elif="{{shareLink}}" class="reconcile-modal">
+    <view class="reconcile-card">
+      <text class="reconcile-title">💕 已发送和好意愿</text>
+      <text class="reconcile-desc">请将以下链接分享给 TA，TA 同意后即可恢复配对：</text>
+      <button class="share-reconcile-btn" open-type="share">分享给 TA 确认</button>
+      <button class="reconcile-reject" bindtap="onCloseShareLink">关闭</button>
+    </view>
+  </view>
+  <!-- A收到B的和好请求通知 -->
+  <view wx:elif="{{reconcileRequestNotice}}" class="reconcile-modal">
+    <view class="reconcile-card">
+      <text class="reconcile-title"> TA 想和你恢复配对</text>
+      <text class="reconcile-desc">TA 之前被强制解除后表达了和好意愿，请选择你的决定：</text>
+      <view class="reconcile-buttons">
+        <button class="reconcile-accept" bindtap="onAgreeReconcileRequest">同意和好</button>
+        <button class="reconcile-reject" bindtap="onRejectReconcileRequest">不同意，保持解除</button>
       </view>
     </view>
   </view>
@@ -24,6 +56,12 @@
     <text class="empty-text">你还没和 TA 配对哦</text>
     <button class="pair-btn" bindtap="onGoPair">去配对</button>
   </view>
+  <view wx:elif="{{status === 'rest_day'}}" class="rest-day">
+    <text class="rest-emoji">☕️</text>
+    <text class="rest-title">今天休息一天</text>
+    <text class="rest-desc">{{question.text}}</text>
+    <button class="history-btn" bindtap="onGoHistory">查看历史记录</button>
+  </view>
   <view wx:elif="{{status === 'l3_locked'}}" class="l3">
     <l3-gate record-id="{{question.record_id}}" ready-openids="{{readyOpenids}}" my-ready="{{myReady}}" bind:ready="onL3Ready" />
   </view>
@@ -32,7 +70,7 @@
   </view>
   <view wx:elif="{{status === 'half_answered'}}" class="waiting">
     <waiting-card question="{{question}}" />
-    <button class="test-partner-btn" bindtap="onTestPartnerAnswer">测试：模拟对方回答</button>
+    <button wx:if="{{testMode}}" class="test-partner-btn" bindtap="onTestPartnerAnswer">测试：模拟对方回答</button>
   </view>
   <view wx:elif="{{status === 'revealed'}}" class="revealed">
     <view class="reveal-card" wx:if="{{revealData}}">

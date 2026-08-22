@@ -16,6 +16,7 @@ function callFn(name, data = {}) {
 }
 
 module.exports = {
+  extractErrorMessage,
   login: () => callFn('auth-login'),
   createInvite: () => callFn('pair-createInvite'),
   join: (code) => callFn('pair-join', { code }),
@@ -34,5 +35,8 @@ module.exports = {
   reconcile: (action) => callFn('couple-reconcile', { action }),
   pastCouples: () => callFn('past-couples'),
   pastHistory: (partnerOpenid) => callFn('past-history', { partner_openid: partnerOpenid }),
-  pastDelete: (partnerOpenid) => callFn('past-delete', { partner_openid: partnerOpenid })
+  pastDelete: (partnerOpenid) => callFn('past-delete', { partner_openid: partnerOpenid }),
+  setNickname: (nickname) => callFn('user-setNickname', { nickname }),
+  respondUnbind: (data) => callFn('couple-respond-unbind', data),
+  respondReconcile: (data) => callFn('couple-respond-reconcile', data)
 };

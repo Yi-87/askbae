@@ -37,5 +37,5 @@ test('pair/createInvite: rejects if creator already paired', async () => {
   }]);
 
   const handler = require('../../cloudfunctions/pair-createInvite/index');
-  await expect(handler.main({})).rejects.toThrow('already paired');
+  await expect(handler.main({})).rejects.toThrow('你已经配对了');
 });

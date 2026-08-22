@@ -7,19 +7,23 @@ exports.main = async (event) => {
   const db = cloud.database();
 
   if (!['accept', 'reject'].includes(action)) {
-    throw new Error('invalid action');
+    throw new Error('无效的操作');
   }
 
   const users = await db.collection('users').where({ openid: OPENID }).get();
   if (users.data.length === 0) {
-    throw new Error('user not found');
+    throw new Error('用户不存在');
   }
 
   const user = users.data[0];
   const pending = user.pending_reconcile;
   if (!pending) {
-    throw new Error('no pending reconcile');
+    throw new Error('没有待处理的和好请求');
   }
+
+  const coupleId = pending.couple_id;
+  const fromOpenid = pending.from;
+  const reconcileType = pending.type || 'force_unbind';
 
   // 清除通知
   await db.collection('users').where({ openid: OPENID }).update({
@@ -27,51 +31,67 @@ exports.main = async (event) => {
   });
 
   if (action === 'reject') {
-    return { reconciled: false };
+    // 拒绝和好
+    if (reconcileType === 'negotiate_disagree') {
+      // B不同意解除 → A拒绝和好 → 执行解除
+      await db.collection('couple_rooms').doc(coupleId).update({
+        data: {
+          deleted_at: new Date().toISOString(),
+          unbind_negotiating: false,
+          unbind_partner_response: 'disagree'
+        }
+      });
+      await db.collection('users').where({ couple_id: coupleId }).update({
+        data: { couple_id: null }
+      });
+      return { reconciled: false, unbound: true };
+    } else {
+      // force_unbind → B拒绝和好 → 保持解除状态
+      return { reconciled: false };
+    }
   }
 
-  // 接受和好：恢复couple_room，双方重新绑定
-  const coupleId = pending.couple_id;
-  const initiatorOpenid = pending.from;
-
-  // 检查房间是否还存在且是force解绑的
-  let room;
-  try {
-    const res = await db.collection('couple_rooms').doc(coupleId).get();
-    room = res.data;
-  } catch (e) {
-    throw new Error('couple room not found');
+  // ===== 接受和好 =====
+  // 协商解除场景：B不同意解除 → A接受和好 → 保持配对，取消解除
+  if (reconcileType === 'negotiate_disagree') {
+    await db.collection('couple_rooms').doc(coupleId).update({
+      data: {
+        unbind_negotiating: false,
+        unbind_partner_response: 'disagree'
+      }
+    });
+    return { reconciled: true, couple_id: coupleId };
   }
 
-  if (!room.deleted_at || room.unbind_type !== 'force') {
-    throw new Error('cannot reconcile');
-  }
+  // 强制解除场景：B想和好 → 生成分享链接给A确认（不立即恢复）
+  // 设置 pending_reconcile_request 给发起人A
+  await db.collection('users').where({ openid: fromOpenid }).update({
+    data: {
+      pending_reconcile_request: {
+        couple_id: coupleId,
+        from: OPENID,
+        at: new Date().toISOString()
+      }
+    }
+  });
 
-  // 检查发起者当前是否还是单身（没配对新人）
-  const initiatorUsers = await db.collection('users').where({ openid: initiatorOpenid }).get();
-  if (initiatorUsers.data.length === 0 || initiatorUsers.data[0].couple_id) {
-    throw new Error('initiator already paired with someone else');
-  }
-
-  // 恢复房间
+  // 持久化 share_link 到房间记录 + B的用户记录，B重进小程序不丢失
+  const shareLink = `/pages/share/share?share_type=reconcile_confirm&room_id=${coupleId}&requester=${OPENID}`;
   await db.collection('couple_rooms').doc(coupleId).update({
     data: {
-      deleted_at: null,
-      unbind_type: null,
-      unbind_initiator: null,
-      force_unbind_at: null,
-      unbind_confirmations: []
+      reconcile_share_link: shareLink,
+      reconcile_share_from: OPENID
     }
   });
-
-  // 双方重新绑定couple_id
-  await db.collection('users').where({ openid: OPENID }).update({ data: { couple_id: coupleId } });
-  await db.collection('users').where({ openid: initiatorOpenid }).update({
-    data: {
-      couple_id: coupleId,
-      cooldown_until: null
-    }
+  // 同时保存到B的用户记录，确保B重进小程序能恢复shareLink
+  await db.collection('users').where({ openid: OPENID }).update({
+    data: { pending_share_link: shareLink }
   });
 
-  return { reconciled: true, couple_id: coupleId };
+  return { 
+    reconciled: false, 
+    room_id: coupleId,
+    share_link: shareLink,
+    message: '已发送和好请求，等待对方确认'
+  };
 };

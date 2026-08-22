@@ -65,5 +65,5 @@ test('question/today: rejects if user has no couple_id', async () => {
   seedDB('users', [{ _id: 'user_a', openid: 'openid_user_a', couple_id: null }]);
 
   const handler = require('../../cloudfunctions/question-today/index');
-  await expect(handler.main({})).rejects.toThrow('not paired');
+  await expect(handler.main({})).rejects.toThrow('你还没有配对');
 });

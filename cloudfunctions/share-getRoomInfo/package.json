@@ -1,0 +1,9 @@
+{
+  "name": "share-getRoomInfo",
+  "version": "1.0.0",
+  "description": "获取分享链接对应的房间信息（供分享页使用）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

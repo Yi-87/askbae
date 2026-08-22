@@ -8,12 +8,12 @@ exports.main = async (event) => {
   const _ = db.command;
 
   if (!partner_openid) {
-    throw new Error('partner_openid is required');
+    throw new Error('缺少对方ID');
   }
 
   const usersRes = await db.collection('users').where({ openid: OPENID }).get();
   if (usersRes.data.length === 0) {
-    throw new Error('user not found');
+    throw new Error('用户不存在');
   }
 
   const user = usersRes.data[0];

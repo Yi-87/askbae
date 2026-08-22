@@ -1,0 +1,9 @@
+{
+  "name": "couple-respond-unbind",
+  "version": "1.0.0",
+  "description": "处理协商解除的响应（同意/不同意）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

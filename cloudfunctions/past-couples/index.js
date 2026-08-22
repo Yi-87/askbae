@@ -8,7 +8,7 @@ exports.main = async (event) => {
 
   const usersRes = await db.collection('users').where({ openid: OPENID }).get();
   if (usersRes.data.length === 0) {
-    throw new Error('user not found');
+    throw new Error('用户不存在');
   }
 
   const user = usersRes.data[0];

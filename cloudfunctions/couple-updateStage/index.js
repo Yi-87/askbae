@@ -9,12 +9,12 @@ exports.main = async (event) => {
   const db = cloud.database();
 
   if (!VALID_STAGES.includes(stage)) {
-    throw new Error('invalid stage');
+    throw new Error('无效的阶段');
   }
 
   const users = await db.collection('users').where({ openid: OPENID }).get();
   if (users.data.length === 0 || !users.data[0].couple_id) {
-    throw new Error('not paired');
+    throw new Error('你还没有配对');
   }
 
   const coupleId = users.data[0].couple_id;

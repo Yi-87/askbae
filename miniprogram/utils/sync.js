@@ -85,6 +85,14 @@ function detectChanges(prev, next) {
     changes.push({ type: 'reconcile_resolved', data: next });
   }
 
+  // 协商解除：对方发起了协商解除
+  if (!prev.unbind_negotiating && next.unbind_negotiating) {
+    changes.push({ type: 'unbind_negotiating', data: next });
+  }
+  if (prev.unbind_negotiating && !next.unbind_negotiating) {
+    changes.push({ type: 'unbind_negotiating_resolved', data: next });
+  }
+
   return changes;
 }
 
@@ -183,7 +191,8 @@ function isNoticeableEvent(type) {
     'l3_changed',
     'reconcile_requested',
     'paired',
-    'unpaired'
+    'unpaired',
+    'unbind_negotiating'
   ].includes(type);
 }
 

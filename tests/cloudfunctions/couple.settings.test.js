@@ -83,7 +83,7 @@ test('couple/settings: rejects not paired', async () => {
   seedDB('users', [{ _id: 'user_a', openid: 'openid_user_a' }]);
 
   const handler = require('../../cloudfunctions/couple-settings/index');
-  await expect(handler.main({ difficulty: 'L0' })).rejects.toThrow('not paired');
+  await expect(handler.main({ difficulty: 'L0' })).rejects.toThrow('你还没有配对');
 });
 
 test('couple/settings: rejects invalid difficulty', async () => {
@@ -93,5 +93,5 @@ test('couple/settings: rejects invalid difficulty', async () => {
   }]);
 
   const handler = require('../../cloudfunctions/couple-settings/index');
-  await expect(handler.main({ difficulty: 'L99' })).rejects.toThrow('invalid difficulty');
+  await expect(handler.main({ difficulty: 'L99' })).rejects.toThrow('无效的难度设置');
 });

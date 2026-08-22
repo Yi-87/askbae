@@ -61,7 +61,7 @@ exports.main = async (event) => {
 
   const users = await db.collection('users').where({ openid: OPENID }).get();
   if (users.data.length === 0 || !users.data[0].couple_id) {
-    throw new Error('not paired');
+    throw new Error('你还没有配对');
   }
 
   const coupleId = users.data[0].couple_id;
@@ -70,7 +70,7 @@ exports.main = async (event) => {
     const rooms = await db.collection('couple_rooms').doc(coupleId).get();
     room = rooms.data;
   } catch (e) {
-    throw new Error('couple room not found');
+    throw new Error('配对关系不存在');
   }
   const stage = room.stage || 'love';
   const difficulty = room.difficulty || 'all';
@@ -82,6 +82,13 @@ exports.main = async (event) => {
 
   if (existing.data.length > 0) {
     const dq = existing.data[0];
+
+    // 检查当前用户是否已回答
+    const myAnswers = await db.collection('answers')
+      .where({ dq_id: dq._id, user_openid: OPENID })
+      .get();
+    const myAnswerContent = myAnswers.data.length > 0 ? myAnswers.data[0].content : null;
+
     const result = {
       record_id: dq._id,
       question_id: dq.question_id,
@@ -90,7 +97,8 @@ exports.main = async (event) => {
       sensitivity: dq.sensitivity,
       status: dq.status,
       difficulty,
-      l3_enabled: l3Enabled
+      l3_enabled: l3Enabled,
+      my_answer: myAnswerContent
     };
     if (dq.sensitivity === 'L3') {
       result.ready_openids = dq.ready_openids || [];

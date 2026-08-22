@@ -33,6 +33,31 @@
 .empty {
   text-align: center;
 }
+
+/* 休息日 */
+.rest-day {
+  width: 100%;
+  text-align: center;
+}
+.rest-emoji {
+  display: block;
+  font-size: 96rpx;
+  margin-bottom: 24rpx;
+}
+.rest-title {
+  display: block;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 4rpx;
+  margin-bottom: 16rpx;
+}
+.rest-desc {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  margin-bottom: 64rpx;
+}
 .empty-text {
   display: block;
   margin-bottom: 64rpx;

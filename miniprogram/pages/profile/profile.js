@@ -1,6 +1,8 @@
 // pages/profile/profile.js
 const api = require('../../utils/api');
 const sync = require('../../utils/sync');
+const notice = require('../../utils/notice');
+const config = require('../../utils/config');
 
 const STAGE_NAME = {
   love: '恋爱版',
@@ -31,6 +33,11 @@ Page({
     createdAt: '',
     createdDate: '',
     pastCount: 0,
+    partnerNickname: '',
+    myNickname: '',
+    editingNickname: false,
+    nicknameInput: '',
+    isDev: config.TEST_MODE,
     loading: true
   },
   onShow() {
@@ -44,6 +51,7 @@ Page({
     }
   },
   subscribeSync() {
+    sync.start();
     if (this.unsubscribe) return;
     this.unsubscribe = sync.subscribe((event) => {
       // 阶段/难度/L3/提醒被对方改了就刷新
@@ -75,6 +83,8 @@ Page({
         }
         data.reminderEnabled = info.reminder_enabled || false;
         data.l3Enabled = info.l3_enabled || false;
+        data.partnerNickname = info.partner_nickname || '';
+        data.myNickname = info.my_nickname || '';
       } else {
         data.paired = false;
       }
@@ -101,10 +111,11 @@ Page({
         wx.showToast({ title: '已解除配对', icon: 'success' });
         wx.switchTab({ url: '/pages/index/index' });
       } else {
-        // 通知对方
-        wx.showToast({ title: '已通知对方', icon: 'none' });
-        this.setData({ unbindStep: 'negotiate_waiting' });
-        sync.refresh();
+        // 协商解除已发起，显示分享链接
+        this.setData({ 
+          unbindStep: 'negotiate_waiting',
+          shareLink: res.share_link || ''
+        });
       }
     }).catch(e => {
       wx.showToast({ title: e.message, icon: 'none' });
@@ -175,5 +186,74 @@ Page({
         }
       }
     });
+  },
+  // 编辑昵称
+  onEditNickname() {
+    this.setData({
+      editingNickname: true,
+      nicknameInput: this.data.myNickname
+    });
+  },
+  onNicknameInput(e) {
+    this.setData({ nicknameInput: e.detail.value });
+  },
+  onNicknameConfirm() {
+    const name = this.data.nicknameInput.trim();
+    if (!name) {
+      wx.showToast({ title: '昵称不能为空', icon: 'none' });
+      return;
+    }
+    if (name.length > 20) {
+      wx.showToast({ title: '昵称不能超过20个字符', icon: 'none' });
+      return;
+    }
+    api.setNickname(name).then(() => {
+      this.setData({
+        editingNickname: false,
+        myNickname: name
+      });
+      wx.showToast({ title: '昵称已更新', icon: 'success' });
+    }).catch(e => {
+      wx.showToast({ title: e.message, icon: 'none' });
+    });
+  },
+  onNicknameCancel() {
+    this.setData({ editingNickname: false, nicknameInput: '' });
+  },
+  // 调试：模拟通知（仅开发环境使用）
+  onSimulateUnbindNotify() {
+    wx.showModal({
+      title: '💔 TA 想和你解除配对',
+      content: '你的伴侣发起了协商解除请求。你可以选择同意解除，或者表达和好意愿。',
+      confirmText: '同意解除',
+      cancelText: '不同意，想和好',
+      confirmColor: '#c95f4a',
+      success: (res) => {
+        if (res.confirm) {
+          wx.showToast({ title: '已同意解除', icon: 'success' });
+        } else {
+          wx.showToast({ title: '已表达和好意愿', icon: 'success' });
+        }
+      }
+    });
+  },
+  onSimulateReconcileNotify() {
+    wx.showModal({
+      title: '💕 TA 想和你恢复配对',
+      content: '你的伴侣之前强制解除了配对，现在希望和好。你可以选择同意恢复，或者开启下一段。',
+      confirmText: '同意和好',
+      cancelText: '开启下一段',
+      confirmColor: '#c95f4a',
+      success: (res) => {
+        if (res.confirm) {
+          wx.showToast({ title: '已和好', icon: 'success' });
+        } else {
+          wx.showToast({ title: '已开启下一段', icon: 'success' });
+        }
+      }
+    });
+  },
+  onSimulateStageNotify() {
+    wx.showToast({ title: 'TA 选好了关系阶段', icon: 'success' });
   }
 });

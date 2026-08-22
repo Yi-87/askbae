@@ -61,7 +61,7 @@ test('couple/updateStage: rejects invalid stage', async () => {
   }]);
 
   const handler = require('../../cloudfunctions/couple-updateStage/index');
-  await expect(handler.main({ stage: 'friendship' })).rejects.toThrow('invalid stage');
+  await expect(handler.main({ stage: 'friendship' })).rejects.toThrow('无效的阶段');
 });
 
 test('couple/updateStage: rejects not paired', async () => {
@@ -69,7 +69,7 @@ test('couple/updateStage: rejects not paired', async () => {
   // 没有 couple_id
 
   const handler = require('../../cloudfunctions/couple-updateStage/index');
-  await expect(handler.main({ stage: 'pre_marriage' })).rejects.toThrow('not paired');
+  await expect(handler.main({ stage: 'pre_marriage' })).rejects.toThrow('你还没有配对');
 });
 
 test('couple/updateStage: prevents duplicate selection', async () => {

@@ -49,7 +49,7 @@ test('question/swap: rejects if swap already used today', async () => {
   }]);
 
   const handler = require('../../cloudfunctions/question-swap/index');
-  await expect(handler.main({})).rejects.toThrow('no swap remaining');
+  await expect(handler.main({})).rejects.toThrow('换题次数已用完');
 });
 
 test('question/swap: rejects if anyone already answered', async () => {
@@ -69,5 +69,5 @@ test('question/swap: rejects if anyone already answered', async () => {
   }]);
 
   const handler = require('../../cloudfunctions/question-swap/index');
-  await expect(handler.main({})).rejects.toThrow('already answered, cannot swap');
+  await expect(handler.main({})).rejects.toThrow('已回答，不能换题');
 });

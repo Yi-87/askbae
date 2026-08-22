@@ -11,12 +11,12 @@ exports.main = async (event) => {
   const _ = db.command;
 
   if (!['negotiate', 'force'].includes(action)) {
-    throw new Error('invalid action');
+    throw new Error('无效的操作');
   }
 
   const users = await db.collection('users').where({ openid: OPENID }).get();
   if (users.data.length === 0 || !users.data[0].couple_id) {
-    throw new Error('not paired');
+    throw new Error('你还没有配对');
   }
 
   const coupleId = users.data[0].couple_id;
@@ -25,47 +25,51 @@ exports.main = async (event) => {
     const rooms = await db.collection('couple_rooms').doc(coupleId).get();
     room = rooms.data;
   } catch (e) {
-    throw new Error('couple room not found');
+    throw new Error('配对关系不存在');
   }
 
   if (room.deleted_at) {
-    throw new Error('already unbound');
+    throw new Error('已经解除配对了');
   }
 
-  // ===== 协商解除：需要双方确认 =====
+  // ===== 协商解除：标记为协商中，等待对方响应 =====
   if (action === 'negotiate') {
-    const confirmations = room.unbind_confirmations || [];
-    if (confirmations.includes(OPENID)) {
-      return { unbound: false, waiting_partner: true, mode: 'negotiate' };
+    // 检查是否已经在协商中
+    if (room.unbind_negotiating) {
+      return { unbound: false, waiting_partner: true, mode: 'negotiate', room_id: coupleId };
     }
 
+    // 找出对方openid
+    const members = room.members || [];
+    const partnerOpenid = members.find(m => m !== OPENID);
+    if (!partnerOpenid) {
+      throw new Error('找不到对方');
+    }
+
+    // 标记房间为协商解除中
     await db.collection('couple_rooms').doc(coupleId).update({
       data: {
-        unbind_confirmations: _.addToSet(OPENID),
+        unbind_negotiating: true,
+        unbind_initiator: OPENID,
+        unbind_partner_response: null,
         unbind_type: 'negotiate'
       }
     });
 
-    // 如果对方已确认，执行解绑
-    if (confirmations.length >= 1) {
-      await db.collection('couple_rooms').doc(coupleId).update({
-        data: { deleted_at: new Date().toISOString() }
-      });
-      await db.collection('users').where({ couple_id: coupleId }).update({
-        data: { couple_id: null }
-      });
-      return { unbound: true, mode: 'negotiate' };
-    }
-
-    return { unbound: false, waiting_partner: true, mode: 'negotiate' };
+    return { 
+      unbound: false, 
+      waiting_partner: true, 
+      mode: 'negotiate', 
+      room_id: coupleId,
+      share_link: `/pages/share/share?share_type=negotiate_unbind&room_id=${coupleId}&requester=${OPENID}`
+    };
   }
 
   // ===== 强制解除：单方面立即生效，发起者3天冷却期 =====
-  // 找出对方openid
   const members = room.members || [];
   const partnerOpenid = members.find(m => m !== OPENID);
   if (!partnerOpenid) {
-    throw new Error('partner not found');
+    throw new Error('找不到对方');
   }
 
   const now = new Date();
@@ -77,7 +81,9 @@ exports.main = async (event) => {
       deleted_at: now.toISOString(),
       unbind_type: 'force',
       unbind_initiator: OPENID,
-      force_unbind_at: now.toISOString()
+      force_unbind_at: now.toISOString(),
+      unbind_negotiating: false,
+      unbind_partner_response: null
     }
   });
 
@@ -97,7 +103,8 @@ exports.main = async (event) => {
       pending_reconcile: {
         couple_id: coupleId,
         from: OPENID,
-        at: now.toISOString()
+        at: now.toISOString(),
+        type: 'force_unbind'
       }
     }
   });

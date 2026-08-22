@@ -67,7 +67,7 @@ test('answer/submit: rejects empty content', async () => {
   }]);
 
   const handler = require('../../cloudfunctions/answer-submit/index');
-  await expect(handler.main({ record_id: 'dq_003', content: '' })).rejects.toThrow('content required');
+  await expect(handler.main({ record_id: 'dq_003', content: '' })).rejects.toThrow('请填写答案');
 });
 
 test('answer/submit: rejects duplicate submission', async () => {
@@ -83,5 +83,18 @@ test('answer/submit: rejects duplicate submission', async () => {
   }]);
 
   const handler = require('../../cloudfunctions/answer-submit/index');
-  await expect(handler.main({ record_id: 'dq_004', content: '再答一次' })).rejects.toThrow('already answered');
+  await expect(handler.main({ record_id: 'dq_004', content: '再答一次' })).rejects.toThrow('你已经回答过了');
+});
+
+test('answer/submit: rejects when question belongs to another couple (越权拒绝)', async () => {
+  // 用户属于 couple_001，题目属于 couple_002
+  seedDB('users', [{ _id: 'user_a', openid: 'openid_user_a', couple_id: 'couple_001' }]);
+  seedDB('daily_questions', [{
+    _id: 'dq_005', couple_id: 'couple_002', question_id: 'S-01', text: '...',
+    dimension: 'self', sensitivity: 'L0', date: new Date().toISOString().slice(0, 10),
+    status: 'pending', swap_count: 0, created_at: new Date().toISOString()
+  }]);
+
+  const handler = require('../../cloudfunctions/answer-submit/index');
+  await expect(handler.main({ record_id: 'dq_005', content: '越权内容' })).rejects.toThrow('无权限回答该题目');
 });

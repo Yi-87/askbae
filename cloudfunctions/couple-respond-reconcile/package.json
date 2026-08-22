@@ -1,0 +1,9 @@
+{
+  "name": "couple-respond-reconcile",
+  "version": "1.0.0",
+  "description": "处理和好请求的响应（同意/不同意）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

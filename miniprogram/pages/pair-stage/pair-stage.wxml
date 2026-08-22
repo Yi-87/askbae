@@ -2,6 +2,12 @@
   <view wx:if="{{loading}}" class="loading">
     <text class="loading-text">加载中...</text>
   </view>
+  <view wx:elif="{{loadError}}" class="error">
+    <text class="error-text">数据加载失败</text>
+    <text wx:if="{{errorMsg}}" class="error-desc">{{errorMsg}}</text>
+    <button class="retry-btn" bindtap="onRetry">重试</button>
+    <button class="back-btn" bindtap="onBackToPair">返回配对页</button>
+  </view>
   <view wx:else>
     <view class="header">
       <text class="title">你们在什么阶段？</text>

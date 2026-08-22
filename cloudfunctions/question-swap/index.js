@@ -21,7 +21,7 @@ exports.main = async (event) => {
 
   const users = await db.collection('users').where({ openid: OPENID }).get();
   if (users.data.length === 0 || !users.data[0].couple_id) {
-    throw new Error('not paired');
+    throw new Error('你还没有配对');
   }
 
   const coupleId = users.data[0].couple_id;
@@ -30,7 +30,7 @@ exports.main = async (event) => {
     const rooms = await db.collection('couple_rooms').doc(coupleId).get();
     stage = rooms.data.stage || 'love';
   } catch (e) {
-    throw new Error('couple room not found');
+    throw new Error('配对关系不存在');
   }
 
   const existing = await db.collection('daily_questions')
@@ -38,26 +38,27 @@ exports.main = async (event) => {
     .get();
 
   if (existing.data.length === 0) {
-    throw new Error('no question to swap');
+    throw new Error('今天还没有题目');
   }
 
   const current = existing.data[0];
-  if (current.swap_count >= 1) {
-    throw new Error('no swap remaining');
+  const swapCount = current.swap_count || 0;
+  if (swapCount >= 1) {
+    throw new Error('换题次数已用完');
   }
 
   const answers = await db.collection('answers')
     .where({ dq_id: current._id })
     .get();
   if (answers.data.length > 0) {
-    throw new Error('already answered, cannot swap');
+    throw new Error('已回答，不能换题');
   }
 
   const pool = questionsData.questions.filter(q =>
     q.stage === stage && q.id !== current.question_id
   );
   if (pool.length === 0) {
-    throw new Error('no question to swap');
+    throw new Error('今天还没有题目');
   }
 
   const newQuestion = pool[Math.floor(Math.random() * pool.length)];

@@ -7,35 +7,55 @@ exports.main = async (event) => {
   const db = cloud.database();
 
   if (!code || !/^\d{6}$/.test(code)) {
-    throw new Error('invalid invite code');
+    throw new Error('邀请码无效');
   }
 
   const invites = await db.collection('invites').where({ code, used: false }).get();
   if (invites.data.length === 0) {
-    throw new Error('invalid invite code');
+    throw new Error('邀请码无效');
   }
 
   const invite = invites.data[0];
   if (invite.creator_openid === OPENID) {
-    throw new Error('cannot pair with yourself');
+    throw new Error('不能和自己配对');
   }
 
   if (new Date(invite.expires_at) < new Date()) {
-    throw new Error('invalid invite code');
+    throw new Error('邀请码无效');
   }
 
   // 检查加入者冷却期（强制解绑后3天内不能配对）
   const myUser = await db.collection('users').where({ openid: OPENID }).get();
+  if (myUser.data.length > 0 && myUser.data[0].couple_id) {
+    throw new Error('你已经配对了');
+  }
   if (myUser.data.length > 0 && myUser.data[0].cooldown_until) {
     const cooldown = new Date(myUser.data[0].cooldown_until);
     if (cooldown > new Date()) {
-      throw new Error('cooldown active, cannot pair until ' + myUser.data[0].cooldown_until.slice(0, 10));
+      throw new Error('冷却期内，' + myUser.data[0].cooldown_until.slice(0, 10) + ' 之后才能配对');
     }
+  }
+
+  // 检查创建者冷却期（防止冷却期内创建的邀请码被使用）
+  const creatorUser = await db.collection('users').where({ openid: invite.creator_openid }).get();
+  if (creatorUser.data.length > 0 && creatorUser.data[0].cooldown_until) {
+    const cooldown = new Date(creatorUser.data[0].cooldown_until);
+    if (cooldown > new Date()) {
+      throw new Error('对方处于冷却期，暂时无法配对');
+    }
+  }
+
+  // 检查创建者是否已经和别人配对了
+  if (creatorUser.data.length > 0 && creatorUser.data[0].couple_id) {
+    throw new Error('对方已经配对了');
   }
 
   const coupleRoom = {
     members: [invite.creator_openid, OPENID],
     stage: 'love',
+    difficulty: 'all',
+    stage_selected_by: [],
+    difficulty_selected_by: [],
     timezone: 'Asia/Shanghai',
     paired_at: new Date().toISOString()
   };

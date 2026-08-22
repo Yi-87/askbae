@@ -1,10 +1,5 @@
 const api = require('../../utils/api');
-
-function getErrorMessage(e) {
-  const errMsg = e.errMsg || e.message || '';
-  const match = errMsg.match(/Error: (.+?)(\n|$)/);
-  return match ? match[1] : '操作失败';
-}
+const config = require('../../utils/config');
 
 Page({
   data: {
@@ -13,9 +8,28 @@ Page({
     myCode: '',
     expiresAt: '',
     errorMsg: '',
-    autoJoining: false
+    autoJoining: false,
+    fromShare: '',
+    shareContext: '',
+    testMode: config.TEST_MODE
   },
   onLoad(options) {
+    // 从分享卡片进入（协商解除/和好确认），B未配对需要先配对
+    if (options && options.from_share) {
+      const shareType = options.from_share;
+      const requesterName = decodeURIComponent(options.requester_name || 'TA');
+      const shareContext = shareType === 'negotiate_unbind'
+        ? `${requesterName} 想和你解除配对，请先完成配对`
+        : `${requesterName} 想和你恢复配对，请先完成配对`;
+      this.setData({
+        fromShare: shareType,
+        shareContext: shareContext,
+        _shareRoomId: options.room_id || '',
+        _shareRequester: options.requester || '',
+        _shareRequesterName: options.requester_name || ''
+      });
+      return;
+    }
     // 从分享卡片进入，自动填入邀请码并加入
     if (options && options.inviteCode) {
       this.setData({
@@ -31,7 +45,7 @@ Page({
       wx.showToast({ title: '配对成功！' });
       wx.redirectTo({ url: '/pages/pair-stage/pair-stage' });
     }).catch(e => {
-      const msg = getErrorMessage(e);
+      const msg = api.extractErrorMessage(e);
       this.setData({ errorMsg: msg, autoJoining: false });
       wx.showToast({ title: msg, icon: 'none' });
     });
@@ -40,14 +54,15 @@ Page({
     // 仅 creator 状态可分享带邀请码的卡片
     if (this.data.role === 'creator' && this.data.myCode) {
       return {
-        title: '我想和你一起回答 100 个问题',
+        title: '💌 我想和你一起回答 100 个问题',
         path: `/pages/pair/pair?inviteCode=${this.data.myCode}`,
-        imageUrl: '' // 可选：自定义分享卡片图
+        imageUrl: '/images/share-card.jpg'
       };
     }
     return {
-      title: '每天一个问题，重新认识身边人',
-      path: '/pages/index/index'
+      title: '💌 每天一个问题，重新认识身边人',
+      path: '/pages/index/index',
+      imageUrl: '/images/share-card.jpg'
     };
   },
   onCreateInvite() {
@@ -55,8 +70,8 @@ Page({
     api.createInvite().then(res => {
       this.setData({ role: 'creator', myCode: res.code, expiresAt: res.expires_at });
     }).catch(e => {
-      this.setData({ errorMsg: getErrorMessage(e) });
-      wx.showToast({ title: getErrorMessage(e), icon: 'none' });
+      this.setData({ errorMsg: api.extractErrorMessage(e) });
+      wx.showToast({ title: api.extractErrorMessage(e), icon: 'none' });
     });
   },
   onJoinMode() { this.setData({ role: 'joiner', errorMsg: '' }); },
@@ -68,9 +83,18 @@ Page({
     }
     api.join(this.data.inviteCode).then(() => {
       wx.showToast({ title: '配对成功！' });
-      wx.redirectTo({ url: '/pages/guide/guide' });
+      // 如果是从分享链接来的，配对成功后跳转到分享页
+      if (this.data.fromShare) {
+        const { fromShare, _shareRoomId, _shareRequester, _shareRequesterName } = this.data;
+        wx.redirectTo({
+          url: `/pages/share/share?share_type=${fromShare}&room_id=${_shareRoomId}&requester=${_shareRequester}&requester_name=${_shareRequesterName}`
+        });
+      } else {
+        // 统一入场引导：与邀请卡片/测试配对一致，进入阶段选择 → 难度选择
+        wx.redirectTo({ url: '/pages/pair-stage/pair-stage' });
+      }
     }).catch(e => {
-      const msg = getErrorMessage(e);
+      const msg = api.extractErrorMessage(e);
       this.setData({ errorMsg: msg });
       wx.showToast({ title: msg, icon: 'none' });
     });
@@ -82,10 +106,18 @@ Page({
   onTestMockPair() {
     api.testMockPair().then(() => {
       wx.showToast({ title: '测试配对成功' });
-      wx.redirectTo({ url: '/pages/pair-stage/pair-stage' });
+      // 如果是从分享链接来的，配对成功后跳转到分享页
+      if (this.data.fromShare) {
+        const { fromShare, _shareRoomId, _shareRequester, _shareRequesterName } = this.data;
+        wx.redirectTo({
+          url: `/pages/share/share?share_type=${fromShare}&room_id=${_shareRoomId}&requester=${_shareRequester}&requester_name=${_shareRequesterName}`
+        });
+      } else {
+        wx.redirectTo({ url: '/pages/pair-stage/pair-stage' });
+      }
     }).catch(e => {
-      this.setData({ errorMsg: getErrorMessage(e) });
-      wx.showToast({ title: getErrorMessage(e), icon: 'none' });
+      this.setData({ errorMsg: api.extractErrorMessage(e) });
+      wx.showToast({ title: api.extractErrorMessage(e), icon: 'none' });
     });
   }
 });

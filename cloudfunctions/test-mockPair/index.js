@@ -3,22 +3,17 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 
 const MOCK_PARTNER_OPENID = 'mock_partner_test';
 
-// 开发者 openid 白名单 —— 将你自己的 openid 填入此处
-// 获取方式：在开发者工具控制台 console.log(wx.cloud.getWXContext()) 或在云函数里打印 OPENID
-const DEVELOPER_OPENIDS = [
-  'olLN43SpIRNmnzwS9TXdO_9A2mt8'
-];
+// 开发者 openid 白名单 —— 留空则允许所有用户（测试阶段）
+// 前端入口已由 miniprogram/utils/config.js 的 TEST_MODE 控制；上线前须填真实 openid 或下线本函数
+const DEVELOPER_OPENIDS = [];
 
 exports.main = async () => {
   const { OPENID } = cloud.getWXContext();
   const db = cloud.database();
 
-  // 鉴权：仅开发者可调用
-  if (DEVELOPER_OPENIDS.length === 0) {
-    throw new Error('test functions disabled: set DEVELOPER_OPENIDS first');
-  }
-  if (!DEVELOPER_OPENIDS.includes(OPENID)) {
-    throw new Error('forbidden: developer only');
+  // 鉴权：白名单为空则允许所有用户（测试阶段）
+  if (DEVELOPER_OPENIDS.length > 0 && !DEVELOPER_OPENIDS.includes(OPENID)) {
+    throw new Error('无权限：仅限开发者调用');
   }
 
   // 已配对则先解绑
@@ -39,6 +34,9 @@ exports.main = async () => {
   const coupleRoom = {
     members: [OPENID, MOCK_PARTNER_OPENID],
     stage: 'love',
+    difficulty: 'all',
+    stage_selected_by: [],
+    difficulty_selected_by: [],
     timezone: 'Asia/Shanghai',
     paired_at: new Date().toISOString(),
     is_test: true

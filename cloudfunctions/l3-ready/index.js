@@ -7,17 +7,26 @@ exports.main = async (event) => {
   const db = cloud.database();
 
   if (!record_id) {
-    throw new Error('record_id is required');
+    throw new Error('缺少题目ID');
   }
 
-  const dqs = await db.collection('daily_questions').doc(record_id).get();
-  if (!dqs.data) {
-    throw new Error('question not found');
+  let dq;
+  try {
+    const dqs = await db.collection('daily_questions').doc(record_id).get();
+    dq = dqs.data;
+  } catch (e) {
+    // 真实云环境中 doc().get() 对不存在文档会 reject
+    throw new Error('题目不存在');
   }
-
-  const dq = dqs.data;
   if (dq.sensitivity !== 'L3') {
-    throw new Error('not an L3 question');
+    throw new Error('不是 L3 敏感问题');
+  }
+
+  // 越权校验：调用者必须属于该题所属配对
+  const userRes = await db.collection('users').where({ openid: OPENID }).get();
+  const callerCoupleId = (userRes.data[0] && userRes.data[0].couple_id) || null;
+  if (!callerCoupleId || callerCoupleId !== dq.couple_id) {
+    throw new Error('无权限操作该题目');
   }
 
   const readyOpenids = dq.ready_openids || [];

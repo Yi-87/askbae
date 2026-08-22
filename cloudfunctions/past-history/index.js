@@ -8,12 +8,12 @@ exports.main = async (event) => {
   const _ = db.command;
 
   if (!partner_openid) {
-    throw new Error('partner_openid is required');
+    throw new Error('缺少对方ID');
   }
 
   const usersRes = await db.collection('users').where({ openid: OPENID }).get();
   if (usersRes.data.length === 0) {
-    throw new Error('user not found');
+    throw new Error('用户不存在');
   }
 
   // 查询与该 partner 的所有已解绑 couple_rooms
@@ -29,7 +29,7 @@ exports.main = async (event) => {
     .map(room => room._id);
 
   if (coupleIds.length === 0) {
-    throw new Error('no past relationship with this partner');
+    throw new Error('与该用户没有过往关系');
   }
 
   const dqs = await db.collection('daily_questions')

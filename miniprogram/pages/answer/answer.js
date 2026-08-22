@@ -100,5 +100,18 @@ Page({
     } else {
       wx.switchTab({ url: '/pages/index/index' });
     }
+  },
+  // 离开页面时清理轮询定时器，避免内存/资源泄漏
+  onUnload() {
+    this.clearPolling();
+  },
+  onHide() {
+    this.clearPolling();
+  },
+  clearPolling() {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
   }
 });

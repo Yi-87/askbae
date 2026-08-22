@@ -15,6 +15,7 @@ const NOTICE_TEXT = {
   difficulty_changed: { title: '难度已更新', toast: 'TA 改了问题难度' },
   l3_changed: { title: 'L3 状态已更新', toast: 'TA 改了 L3 开关' },
   reconcile_requested: { title: '对方想要和好', toast: 'TA 想要和好，点"我的"查看' },
+  unbind_negotiating: { title: '对方想解除配对', toast: 'TA 发起了协商解除，点"我的"查看' },
   paired: { title: '配对成功', toast: '你们已成为情侣' },
   unpaired: { title: '已解除配对', toast: '你们已解除配对' }
 };

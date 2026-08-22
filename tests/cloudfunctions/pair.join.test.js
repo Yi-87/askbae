@@ -52,7 +52,7 @@ test('pair/join: expired code throws error', async () => {
   }]);
 
   const handler = require('../../cloudfunctions/pair-join/index');
-  await expect(handler.main({ code: '000000' })).rejects.toThrow('invalid');
+  await expect(handler.main({ code: '000000' })).rejects.toThrow('邀请码无效');
 });
 
 test('pair/join: cannot join own invite', async () => {
@@ -65,5 +65,5 @@ test('pair/join: cannot join own invite', async () => {
   }]);
 
   const handler = require('../../cloudfunctions/pair-join/index');
-  await expect(handler.main({ code: '654321' })).rejects.toThrow('cannot pair with yourself');
+  await expect(handler.main({ code: '654321' })).rejects.toThrow('不能和自己配对');
 });

@@ -1,0 +1,68 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="state-center">
+    <text class="state-text">加载中...</text>
+  </view>
+
+  <view wx:elif="{{errorMsg}}" class="state-center">
+    <text class="state-text error">{{errorMsg}}</text>
+    <button class="state-btn" bindtap="onGoHome">返回首页</button>
+  </view>
+
+  <!-- 协商解除：等待响应 -->
+  <view wx:elif="{{shareType === 'negotiate_unbind' && !result}}" class="share-card">
+    <text class="share-emoji">💔</text>
+    <text class="share-title">{{requesterName}} 想和你解除配对</text>
+    <text class="share-desc">TA 发起了协商解除请求，请选择你的决定：</text>
+    <button class="share-btn agree" bindtap="onAgreeUnbind">同意解除</button>
+    <button class="share-btn disagree" bindtap="onDisagreeUnbind">不同意，想和好</button>
+  </view>
+
+  <!-- 协商解除结果 -->
+  <view wx:elif="{{result === 'unbound'}}" class="share-card">
+    <text class="share-emoji">👋</text>
+    <text class="share-title">已解除配对</text>
+    <text class="share-desc">你们的配对关系已解除，历史记录已保留</text>
+    <button class="state-btn" bindtap="onGoHome">返回首页</button>
+  </view>
+  <view wx:elif="{{result === 'already_unbound'}}" class="share-card">
+    <text class="share-emoji">👋</text>
+    <text class="share-title">已经解除过了</text>
+    <text class="share-desc">你们的配对关系已经解除</text>
+    <button class="state-btn" bindtap="onGoHome">返回首页</button>
+  </view>
+  <view wx:elif="{{result === 'disagreed'}}" class="share-card">
+    <text class="share-emoji">💕</text>
+    <text class="share-title">你选择了和好</text>
+    <text class="share-desc">{{requesterName}} 会收到你的和好意愿</text>
+    <button class="state-btn" bindtap="onGoHome">返回首页</button>
+  </view>
+
+  <!-- 和好确认：等待响应（强制解除后B想和好，A来确认） -->
+  <view wx:elif="{{shareType === 'reconcile_confirm' && !result}}" class="share-card">
+    <text class="share-emoji">💕</text>
+    <text class="share-title">{{requesterName}} 想和你恢复配对</text>
+    <text class="share-desc">TA 之前被强制解除后表达了和好意愿，请选择你的决定：</text>
+    <button class="share-btn agree" bindtap="onAgreeReconcile">同意和好</button>
+    <button class="share-btn disagree" bindtap="onDisagreeReconcile">不同意，保持解除</button>
+  </view>
+
+  <!-- 和好请求结果 -->
+  <view wx:elif="{{result === 'reconciled'}}" class="share-card">
+    <text class="share-emoji">🎉</text>
+    <text class="share-title">已恢复配对！</text>
+    <text class="share-desc">你们重新成为情侣了</text>
+    <button class="state-btn primary" bindtap="onGoHome">返回首页</button>
+  </view>
+  <view wx:elif="{{result === 'already_reconciled'}}" class="share-card">
+    <text class="share-emoji">💑</text>
+    <text class="share-title">已经恢复配对了</text>
+    <text class="share-desc">你们已经是配对状态</text>
+    <button class="state-btn" bindtap="onGoHome">返回首页</button>
+  </view>
+  <view wx:elif="{{result === 'reconcile_rejected'}}" class="share-card">
+    <text class="share-emoji">👋</text>
+    <text class="share-title">已拒绝和好</text>
+    <text class="share-desc">你选择了开启下一段，配对关系保持解除</text>
+    <button class="state-btn" bindtap="onGoHome">返回首页</button>
+  </view>
+</view>

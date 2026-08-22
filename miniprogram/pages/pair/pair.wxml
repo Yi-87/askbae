@@ -1,9 +1,23 @@
 <view class="page">
   <view wx:if="{{errorMsg}}" class="error-msg">{{errorMsg}}</view>
-  <view wx:if="{{role === 'none'}}" class="choose">
+  
+  <!-- 从分享链接进入（未配对），显示上下文提示 -->
+  <view wx:elif="{{fromShare}}" class="share-context">
+    <text class="context-tip">{{shareContext}}</text>
+    <view class="choose">
+      <button class="choose-btn primary" bindtap="onCreateInvite">邀请 TA</button>
+      <button class="choose-btn secondary" bindtap="onJoinMode">我有邀请码</button>
+      <view wx:if="{{testMode}}" class="test-section">
+        <button class="test-btn" bindtap="onTestMockPair">测试模式：独自配对</button>
+        <text class="test-hint">无需邀请人，模拟对方完成全流程</text>
+      </view>
+    </view>
+  </view>
+  
+  <view wx:elif="{{role === 'none'}}" class="choose">
     <button class="choose-btn primary" bindtap="onCreateInvite">邀请 TA</button>
     <button class="choose-btn secondary" bindtap="onJoinMode">我有邀请码</button>
-    <view class="test-section">
+    <view wx:if="{{testMode}}" class="test-section">
       <button class="test-btn" bindtap="onTestMockPair">测试模式：独自配对</button>
       <text class="test-hint">无需邀请人，模拟对方完成全流程</text>
     </view>

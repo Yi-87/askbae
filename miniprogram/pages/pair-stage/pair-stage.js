@@ -30,7 +30,9 @@ Page({
     partnerReady: false,
     myReady: false,
     bothReady: false,
-    loading: true
+    loading: true,
+    loadError: false,
+    errorMsg: ''
   },
   onShow() {
     this.refresh();
@@ -43,6 +45,7 @@ Page({
     }
   },
   subscribeSync() {
+    sync.start();
     if (this.unsubscribe) return;
     this.unsubscribe = sync.subscribe((event) => {
       if (event.type === 'partner_stage_selected' || event.type === 'both_stage_selected') {
@@ -67,10 +70,12 @@ Page({
           setTimeout(() => this.gotoNext(), 1000);
         }
       } else {
-        wx.switchTab({ url: '/pages/index/index' });
+        // 未配对或数据异常
+        this.setData({ loading: false, loadError: true });
       }
     } catch (e) {
-      this.setData({ loading: false });
+      console.error('refresh error:', e);
+      this.setData({ loading: false, loadError: true, errorMsg: e.message || '加载失败' });
     }
   },
   onStageSelect(e) {
@@ -109,5 +114,12 @@ Page({
   },
   onSkip() {
     wx.redirectTo({ url: '/pages/pair-difficulty/pair-difficulty' });
+  },
+  onRetry() {
+    this.setData({ loading: true, loadError: false, errorMsg: '' });
+    this.refresh();
+  },
+  onBackToPair() {
+    wx.redirectTo({ url: '/pages/pair/pair' });
   }
 });
